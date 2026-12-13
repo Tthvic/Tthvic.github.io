@@ -1,6 +1,6 @@
 # Jiasen Li 的个人学术主页
 
-这是一个可以部署到 GitHub Pages 的静态网站。采用英文排版，包含个人介绍、论文展示和按年份整理的完整论文页，Scholar 和邮箱入口放在简介下方。
+这是一个可以部署到 GitHub Pages 的静态网站。采用英文排版，包含个人介绍、论文展示和按年份整理的完整论文页，Google Scholar、GitHub 和邮箱入口放在简介下方。
 
 网站通过 GitHub Actions 发布到 [tthvic.github.io](https://tthvic.github.io/)。[源代码仓库](https://github.com/Tthvic/Tthvic.github.io)保留资料、原图和模板，也可以先用本地预览检查修改效果。
 
@@ -20,7 +20,8 @@ Windows 也可以右键 `preview.ps1`，选择“使用 PowerShell 运行”。�
 
 | 要更新的内容 | 修改位置 |
 | --- | --- |
-| 姓名、单位、简介、邮箱、Scholar | `content/profile.json` |
+| 姓名、单位、简介、邮箱、Scholar、GitHub | `content/profile.json` |
+| 首页头像、分享预览图 | 替换方形图片 `assets/jiasen-li.jpg`。更改文件名时同步修改 `profile.json` 的 `avatar` |
 | 新增或更新论文、作者、年份、会议和链接 | `content/publications.json` |
 | 论文配图 | `assets/papers/` |
 | 字体、颜色、间距和手机排版 | `src/styles.css` |
@@ -31,7 +32,9 @@ Windows 也可以右键 `preview.ps1`，选择“使用 PowerShell 运行”。�
 
 所有论文入口统一显示为 **Paper**。有代码时填写 `code`，页面会增加 **Code** 链接。
 
-配图按原始比例完整显示，边框贴合图片，鼠标悬停时会轻微放大。建议选择论文的整体框架或主要效果图，并提供简短的英文 `imageAlt`。图标随链接自动生成，无需为新论文另外添加。
+配图按原始比例完整显示，边框贴合图片，鼠标悬停时会轻微放大。建议选择论文的整体框架或主要效果图，并提供简短的英文 `imageAlt`。可在 `content/asset-sources.json` 的对应论文 ID 下记录相同的 `image` 路径和 `dimensions`（像素宽、高），让浏览器提前留出空间。
+
+更换域名时，请同步更新 `profile.json` 中以斜杠结尾的 `siteUrl`，用于生成规范网址和分享预览图链接。
 
 每次修改某条资料时，同步填写该条的 `updatedAt`，格式为 `YYYY-MM-DD`。页脚使用全部资料中最新的日期，不会随访问日期变化。
 

@@ -6,9 +6,13 @@
   <meta name="color-scheme" content="light dark">
   <title>{{TITLE}}</title>
   <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="canonical" href="{{PAGE_URL}}">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="{{PAGE_URL}}">
   <meta property="og:title" content="{{TITLE}}">
   <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:image" content="{{AVATAR_URL}}">
+  <meta property="og:image:alt" content="Illustrated portrait of {{NAME}}">
   <link rel="icon" type="image/svg+xml" href="{{FAVICON}}">
   <link rel="stylesheet" href="{{BASE}}assets/styles.css">
 </head>
@@ -16,7 +20,10 @@
   <div id="site" data-view="{{VIEW}}">
     <a class="jl-skip" href="#main">Skip to content</a>
     <header class="jl-top">
-      <a class="jl-wordmark" href="{{HOME}}">{{NAME}}</a>
+      <a class="jl-wordmark" href="{{HOME}}" aria-label="{{NAME}} home">
+        <span class="jl-monogram">{{INITIALS}}<svg viewBox="0 0 42 8" aria-hidden="true"><path d="M2 6Q19 1 39 3"/><path d="M15 6Q25 4 34 5"/></svg></span>
+        <span class="jl-wordmark-name">{{NAME}}</span>
+      </a>
       <nav aria-label="Main navigation">
         <a href="{{HOME}}" {{HOME_CURRENT}}>About</a>
         <a href="{{PUBLICATIONS}}" {{PUB_CURRENT}}>Publications</a>
