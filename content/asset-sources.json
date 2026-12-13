@@ -1,9 +1,16 @@
 {
+  "ucas-emblem": {
+    "source": "https://github.com/Vncntvx/modern-ucas-thesis/blob/main/assets/vi/ucas-emblem.svg",
+    "image": "ucas-emblem.svg",
+    "charter": "https://pe.cas.cn/zcgz22/gdjy/yxgzc/202309/t20230926_4972428.html",
+    "usage": "https://www.ucas.ac.cn/zyxz/317e89147f454990bb5cf8df9724e1d8.htm",
+    "imageNotes": "UCAS uses the emblem of the Chinese Academy of Sciences under Article 2 of its charter. Check usage terms before public deployment."
+  },
   "hologram-streaming": {
     "source": "Author-supplied 3849872.pdf",
     "publication": "https://dl.acm.org/doi/10.1145/3849872",
     "publicationMetadata": "https://api.crossref.org/works/10.1145/3849872",
-    "publishedOnline": "2026-10-03",
+    "publishedOnline": "2026-11-11",
     "figure": 2,
     "pdfPage": 6,
     "image": "papers/hologram-streaming.png",
@@ -13,6 +20,7 @@
   },
   "drgw": {
     "source": "https://arxiv.org/pdf/2601.13569",
+    "publicationMetadata": "https://api.crossref.org/works/10.1145/3774904.3792543",
     "code": "https://github.com/Tthvic/DRGW",
     "codeNotes": "The repository README identifies this as the PyTorch implementation of DRGW (WWW 2026), links arXiv:2601.13569, and includes the matching paper citation.",
     "figure": 2,
@@ -23,6 +31,7 @@
   },
   "model-lineage": {
     "source": "https://www.usenix.org/system/files/usenixsecurity26-shang.pdf",
+    "proceedings": "https://www.usenix.org/conference/usenixsecurity26/presentation/shang",
     "figure": 3,
     "pdfPage": 7,
     "image": "papers/model-lineage.png",
@@ -31,6 +40,7 @@
   },
   "gs-mark": {
     "source": "Original ICASSP2026_SIGWM_Paper.pdf supplied by the author",
+    "codeRelease": "https://github.com/Tthvic/GS-mark/commit/74d8e1197624d5620c48e58345cc2070182523b4",
     "publication": "https://ieeexplore.ieee.org/abstract/document/11463492",
     "code": "https://github.com/Tthvic/GS-mark",
     "codeNotes": "The repository README identifies this as the code for GS-mark (ICASSP 2026), lists the matching authors, and links DOI 10.1109/ICASSP55912.2026.11463492.",

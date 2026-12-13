@@ -2,15 +2,18 @@
   "name": "Jiasen Li",
   "siteUrl": "https://tthvic.github.io/",
   "avatar": "jiasen-li.jpg",
-  "authorNames": ["Jiasen Li"],
+  "authorNames": [
+    "Jiasen Li"
+  ],
   "role": "Ph.D. Student",
   "affiliation": "University of Chinese Academy of Sciences (UCAS)",
+  "affiliationLogo": "ucas-emblem.svg",
   "bio": [
-    "I study AI safety and security at the Institute of Information Engineering, Chinese Academy of Sciences. My recent work explores how to trace a model’s origins and verify ownership of graph data."
+    "I’m based at the Institute of Information Engineering, Chinese Academy of Sciences. My recent work has focused on AI safety and security."
   ],
-  "email": "lijiasen@iie.ac.cn",
+  "email": "lijiasen24@mails.ucas.ac.cn",
   "scholar": "https://scholar.google.com/citations?user=n8RJ648AAAAJ&hl=en",
   "github": "https://github.com/Tthvic",
-  "description": "Jiasen Li is a Ph.D. student at the University of Chinese Academy of Sciences. His research interests lie in AI safety and AI security.",
+  "description": "Jiasen Li, Ph.D. student at the University of Chinese Academy of Sciences. Research, publications and open-source code.",
   "updatedAt": "2026-12-13"
 }

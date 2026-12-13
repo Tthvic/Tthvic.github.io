@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>{{TITLE}}</title>
   <meta name="description" content="{{DESCRIPTION}}">
   <link rel="canonical" href="{{PAGE_URL}}">
@@ -14,26 +14,48 @@
   <meta property="og:image" content="{{AVATAR_URL}}">
   <meta property="og:image:alt" content="Illustrated portrait of {{NAME}}">
   <link rel="icon" type="image/svg+xml" href="{{FAVICON}}">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/newsreader.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/source-sans-3.woff2" crossorigin>
   <style>{{STYLES}}</style>
 </head>
-<body>
-  <div id="site" data-view="{{VIEW}}">
-    <a class="jl-skip" href="#main">Skip to content</a>
-    <header class="jl-top">
-      <a class="jl-wordmark" href="{{HOME}}" aria-label="{{NAME}} home">
-        <span class="jl-monogram">{{INITIALS}}<svg viewBox="0 0 42 8" aria-hidden="true"><path d="M2 6Q19 1 39 3"/><path d="M15 6Q25 4 34 5"/></svg></span>
-        <span class="jl-wordmark-name">{{NAME}}</span>
-      </a>
-      <nav aria-label="Main navigation">
-        <a href="{{HOME}}" {{HOME_CURRENT}}>About</a>
-        <a href="{{PUBLICATIONS}}" {{PUB_CURRENT}}>Publications</a>
-        <a href="mailto:{{EMAIL}}">Say hello</a>
-      </nav>
+<body class="top" id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="spread">
+    <header class="identity">
+      <div class="portrait">
+        <img src="assets/{{AVATAR}}" alt="Illustrated portrait of {{NAME}}" width="192" height="192" fetchpriority="high">
+        <svg class="sparks" viewBox="0 0 47 42" aria-hidden="true">
+          <path fill="#e77730" d="M4 23C4 15 6 8 7 5 8 1 13 2 12 6L6 23Q4 26 4 23Z"/>
+          <path fill="#126b57" d="M16 26C20 19 26 12 30 8 34 5 38 9 34 12L18 27Q14 30 16 26Z"/>
+          <path fill="#4177ba" d="M24 35L40 29C44 28 45 33 41 34L25 37Q21 37 24 35Z"/>
+        </svg>
+      </div>
+      <div class="name">
+        <h1><a href="#top" aria-label="{{NAME}} home">{{NAME}}<span aria-hidden="true">.</span></a></h1>
+        <p class="position">{{ROLE}}</p>
+        <p class="affiliation">{{AFFILIATION_LOGO}}<span>{{AFFILIATION}}</span></p>
+      </div>
+      {{BIO}}
+      <nav class="contact" aria-label="Contact and profiles">{{CONTACT}}</nav>
     </header>
-    <main id="main" class="jl-main">
-      {{BODY}}
+    <main id="main">
+      <section aria-labelledby="publications">
+        <div class="title-line">
+          <h2 id="publications">Publications</h2>
+          {{NOTES}}
+        </div>
+        <div class="papers">{{PAPERS}}</div>
+      </section>
+      <footer>
+        <span>Last updated <time datetime="{{UPDATED_ISO}}">{{UPDATED_LABEL}}</time></span>
+        <a class="back-top" href="#top" hidden>Back to top <span aria-hidden="true">↑</span></a>
+      </footer>
     </main>
-    <footer class="jl-footer">Last updated: <time datetime="{{UPDATED_ISO}}">{{UPDATED_LABEL}}</time></footer>
   </div>
+  <dialog id="viewer" aria-labelledby="figure-label">
+    <div class="caption"><span id="figure-label"></span><button type="button" aria-label="Close figure" autofocus><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div>
+    <div class="figure-area"><img alt=""></div>
+  </dialog>
+  <script>{{BEHAVIOR}}</script>
 </body>
 </html>

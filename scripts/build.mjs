@@ -28,15 +28,18 @@ async function exists(path) {
 }
 
 export async function build({ requireImages = false } = {}) {
-  const [profile, publications, sources, template, styles] = await Promise.all([
+  const [profile, publications, sources, template, styles, behavior] = await Promise.all([
     readFile(resolve(projectRoot, 'content/profile.json'), 'utf8').then(JSON.parse),
     readFile(resolve(projectRoot, 'content/publications.json'), 'utf8').then(JSON.parse),
     readFile(resolve(projectRoot, 'content/asset-sources.json'), 'utf8').then(JSON.parse),
     readFile(resolve(projectRoot, 'src/page.html'), 'utf8'),
-    readFile(resolve(projectRoot, 'src/styles.css'), 'utf8')
+    readFile(resolve(projectRoot, 'src/styles.css'), 'utf8'),
+    readFile(resolve(projectRoot, 'src/view.js'), 'utf8')
   ]);
   if (!profile.name || !profile.email || !Array.isArray(profile.bio)) throw new Error('Incomplete profile.');
   if (!await exists(localAsset(profile.avatar))) throw new Error('Missing profile avatar.');
+  if (profile.affiliationLogo && !await exists(localAsset(profile.affiliationLogo))) throw new Error('Missing affiliation logo.');
+  if (profile.cv) externalUrl(profile.cv);
   const seen = new Set();
   for (const paper of publications) {
     if (!paper.id || seen.has(paper.id)) throw new Error(`Missing or duplicate publication id: ${paper.id}`);
@@ -55,100 +58,99 @@ export async function build({ requireImages = false } = {}) {
   if (!updated) throw new Error('Add an updatedAt date to the profile.');
   const updatedLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(updated + 'T00:00:00Z'));
   const icons = {
+    zoom: '<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6M7 10h6M10 7v6"/>',
     paper: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     code: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 20"/>',
     scholar: '<path d="m2 9 10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6M22 9v7"/>',
     github: '<path d="M9 22v-3.6c-3.5 1-4-1.5-4-1.5-.5-1.3-1.4-1.8-1.4-1.8M15 22v-3.8c0-1-.3-1.7-.9-2.2 3.1-.4 6.4-1.5 6.4-7a5.4 5.4 0 0 0-1.5-3.8 5.2 5.2 0 0 0-.2-3.5s-1.2-.4-3.9 1.4a14 14 0 0 0-5.8 0C6.4 1.3 5.2 1.7 5.2 1.7A5.2 5.2 0 0 0 5 5.2 5.4 5.4 0 0 0 3.5 9c0 5.5 3.3 6.6 6.4 7-.6.5-.9 1.2-.9 2.2"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'
   };
-  const icon = name => `<svg class="jl-icon jl-icon-${name}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
+  const icon = name => `<svg class="icon icon-${name}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
   const outLink = (url, label, symbol, context) => `<a href="${externalUrl(url)}" target="_blank" rel="noopener noreferrer"${context ? ` aria-label="${escapeHtml(label)} for ${escapeHtml(context)}"` : ''}>${symbol ? icon(symbol) : ''}${escapeHtml(label)}</a>`;
-  const authorMarkup = author => {
-    const marks = `${author.equal ? '<sup>*</sup>' : ''}${author.corresponding ? '<sup>†</sup>' : ''}`;
+  function authorMarkup(author, i, authors) {
+    const marks = (author.equal ? '<sup>*</sup>' : '') + (author.corresponding ? '<sup>†</sup>' : '');
     const name = escapeHtml(author.name) + marks;
-    return profile.authorNames.includes(author.name)
-      ? `<strong class="jl-me">${name}</strong>`
-      : `<span>${name}</span>`;
-  };
-  function paperMarkup(paper, base) {
+    const label = profile.authorNames.includes(author.name) ? `<strong>${name}</strong>` : name;
+    return `<span>${label}${i < authors.length - 1 ? ',' : ''}</span>`;
+  }
+
+  function paperMarkup(paper) {
     const source = sources[paper.id];
-    const [width, height] = source?.image === paper.image ? source?.dimensions ?? [] : [];
-    const size = Number.isInteger(width) && Number.isInteger(height) ? ` width="${width}" height="${height}"` : '';
-    const picture = paper.hasImage ? `<a class="jl-picture-link" href="${externalUrl(paper.paper)}" target="_blank" rel="noopener noreferrer" aria-label="Read ${escapeHtml(paper.title)}"><img src="${base}assets/${escapeHtml(paper.image)}" alt="${escapeHtml(paper.imageAlt || paper.title)}"${size} loading="lazy" decoding="async"></a>` : '';
-    return `<article class="jl-work${paper.hasImage ? '' : ' no-figure'}" id="${escapeHtml(paper.id)}">
-      ${picture}<div class="jl-work-text">
-        <p class="jl-venue"><span class="jl-venue-name">${escapeHtml(paper.venue)}</span></p>
+    const [w,h] = source?.image === paper.image ? source?.dimensions ?? [] : [];
+    const size = Number.isInteger(w) && Number.isInteger(h) ? ` width="${w}" height="${h}"` : '';
+    const title = escapeHtml(paper.title);
+    const figure = paper.hasImage ? `<a class="figure" href="assets/${escapeHtml(paper.image)}" aria-label="Enlarge figure for ${title}">
+          <img src="assets/${escapeHtml(paper.image)}" alt="${escapeHtml(paper.imageAlt || paper.title)}"${size} loading="lazy" decoding="async">
+          ${icon('zoom')}
+        </a>` : '';
+    return `<article class="paper${paper.hasImage ? '' : ' text-only'}" id="${escapeHtml(paper.id)}">
+      ${figure}
+      <div class="paper-copy">
+        <p class="venue">${escapeHtml(paper.venue)}</p>
         <h3>${outLink(paper.paper, paper.title)}</h3>
-        <p class="jl-authors">${paper.authors.map(authorMarkup).join(', ')}</p>
-        ${paper.summary ? `<p class="jl-summary">${escapeHtml(paper.summary)}</p>` : ''}
-        <div class="jl-links">${outLink(paper.paper, 'Paper', 'paper', paper.title)}${paper.code ? outLink(paper.code, 'Code', 'code', paper.title) : ''}</div>
-      </div></article>`;
-  }
-  const legend = '<p class="jl-legend">* Equal contribution &nbsp; † Corresponding author</p>';
-  function publicationSection(base, archive = false) {
-    const papers = archive ? publications : publications.filter(paper => paper.selected);
-    let entries = '';
-    let year;
-    for (const paper of papers) {
-      if (archive && year !== paper.year) {
-        year = paper.year;
-        entries += `<h2 class="jl-year-heading">${year}</h2>`;
-      }
-      entries += paperMarkup(paper, base);
-    }
-    return `<section class="jl-publications" aria-labelledby="publications-heading"><div class="jl-section-head">
-      ${archive ? '<h1 id="publications-heading">Publications</h1>' : '<h2 id="publications-heading">Publications</h2><a class="jl-view-all" href="publications/">View all publications</a>'}
-      </div>${entries}${legend}</section>`;
-  }
-  const profileMarkup = `<section class="jl-profile" aria-label="About ${escapeHtml(profile.name)}">
-    <img class="jl-avatar" src="assets/${escapeHtml(profile.avatar)}" width="216" height="216" fetchpriority="high" alt="Illustrated portrait of ${escapeHtml(profile.name)}">
-    <div class="jl-identity">
-      <h1>${escapeHtml(profile.name)}<span class="jl-name-dot" aria-hidden="true">.</span></h1>
-      <p class="jl-affiliation"><span class="jl-role">${escapeHtml(profile.role)}</span> ${escapeHtml(profile.affiliation)}</p>
-    </div>
-    <div class="jl-about-copy">
-      ${profile.bio.map(paragraph => `<p class="jl-bio">${escapeHtml(paragraph)}</p>`).join('')}
-      <div class="jl-contact">
-        ${outLink(profile.scholar, 'Google Scholar', 'scholar')}
-        ${outLink(profile.github, 'GitHub', 'github')}
-        <a href="mailto:${escapeHtml(profile.email)}">${icon('mail')}Email</a>
+        <p class="authors">${paper.authors.map(authorMarkup).join(' ')}</p>
+        ${paper.summary ? `<p class="summary">${escapeHtml(paper.summary)}</p>` : ''}
+        <div class="links">${outLink(paper.paper,'Paper','paper',paper.title)}${paper.code ? outLink(paper.code,'Code','code',paper.title) : ''}</div>
       </div>
-    </div></section>`;
-  const favicon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#206c65"/><text x="32" y="45" text-anchor="middle" font-family="Georgia,serif" font-size="38" fill="#ffffff">JL</text></svg>');
-  function renderPage(archive = false) {
-    const base = archive ? '../' : '';
+    </article>`;
+  }
+  function legend(papers) {
+    const authors = papers.flatMap(p => p.authors);
+    const labels = [];
+    if (authors.some(a => a.equal)) labels.push('<span><sup>*</sup> Equal contribution</span>');
+    if (authors.some(a => a.corresponding)) labels.push('<span><sup>†</sup> Corresponding author</span>');
+    return labels.length ? `<p class="legend">${labels.join(' ')}</p>` : '';
+  }
+  const favicon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M8 30 10 10" stroke="#e77730" stroke-width="6" stroke-linecap="round"/><path d="M20 32 32 13" stroke="#126b57" stroke-width="6" stroke-linecap="round"/><path d="M29 39 42 32" stroke="#4177ba" stroke-width="6" stroke-linecap="round"/></svg>');
+
+  function renderPage() {
+    const bio = `<section class="bio" aria-labelledby="about"><h2 id="about">About me</h2>
+        ${profile.bio.map(p=>`<p>${escapeHtml(p)}</p>`).join('')}
+      </section>`;
     const values = {
-      TITLE: escapeHtml(archive ? `Publications | ${profile.name}` : `${profile.name} | ${profile.affiliation}`),
-      INITIALS: escapeHtml(profile.name.split(/\s+/).map(part => part[0]).join('')),
-      PAGE_URL: externalUrl(new URL(archive ? 'publications/' : './', profile.siteUrl).href),
+      TITLE: escapeHtml(profile.name),
+      NAME: escapeHtml(profile.name), ROLE: escapeHtml(profile.role), AFFILIATION: escapeHtml(profile.affiliation),
+      AFFILIATION_LOGO: profile.affiliationLogo ? `<img src="assets/${escapeHtml(profile.affiliationLogo)}" width="25" height="25" alt="">` : '',
+      DESCRIPTION: escapeHtml(profile.description), FAVICON: escapeHtml(favicon), AVATAR: escapeHtml(profile.avatar),
+      PAGE_URL: externalUrl(profile.siteUrl),
       AVATAR_URL: externalUrl(new URL('assets/' + profile.avatar, profile.siteUrl).href),
-      DESCRIPTION: escapeHtml(archive ? `Publications by ${profile.name}, with links to papers and source code.` : profile.description),
-      NAME: escapeHtml(profile.name), EMAIL: escapeHtml(profile.email),
-      STYLES: styles, VIEW: archive ? 'publications' : 'home', HOME: base || './', PUBLICATIONS: archive ? './' : 'publications/',
-      HOME_CURRENT: archive ? '' : 'aria-current="page"', PUB_CURRENT: archive ? 'aria-current="page"' : '',
-      FAVICON: escapeHtml(favicon), UPDATED_ISO: updated, UPDATED_LABEL: updatedLabel,
-      BODY: archive ? publicationSection(base, true) : profileMarkup + publicationSection(base)
+      CONTACT: `<a class="mail" href="mailto:${escapeHtml(profile.email)}">${icon('mail')}Email</a>
+        ${outLink(profile.scholar,'Google Scholar','scholar')}
+        ${outLink(profile.github,'GitHub','github')}
+        ${profile.cv ? outLink(profile.cv,'CV','paper') : ''}`,
+      BIO: bio,
+      NOTES:legend(publications), PAPERS:publications.map(paperMarkup).join(''),
+      UPDATED_ISO:updated, UPDATED_LABEL:updatedLabel,
+      STYLES: styles, BEHAVIOR:behavior
     };
-    return template.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => {
+    return template.replace(/\{\{([A-Z_]+)\}\}/g, (_,key)=>{
       if (!(key in values)) throw new Error(`Unknown template slot: ${key}`);
       return values[key];
     });
   }
-  await mkdir(resolve(outputRoot, 'assets'), { recursive: true });
+  // Keep old publications bookmarks, including links to individual papers.
+  const publicationsRedirect = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${escapeHtml(profile.name)}</title>
+  <link rel="canonical" href="${externalUrl(profile.siteUrl)}#publications">
+  <script>location.replace('../' + (location.hash || '#publications'))</script>
+  <noscript><meta http-equiv="refresh" content="0; url=../#publications"></noscript>
+</head>
+<body><a href="../#publications">Publications</a></body>
+</html>`;
   await mkdir(resolve(outputRoot, 'publications'), { recursive: true });
-  await mkdir(resolve(assetRoot, 'papers'), { recursive: true });
   await cp(assetRoot, resolve(outputRoot, 'assets'), { recursive: true });
   await Promise.all([
     writeFile(resolve(outputRoot, 'index.html'), renderPage()),
-    writeFile(resolve(outputRoot, 'publications/index.html'), renderPage(true)),
-    // Old cached HTML still requests this file. New pages carry their own styles.
-    writeFile(resolve(outputRoot, 'assets/styles.css'), styles),
+    writeFile(resolve(outputRoot, 'publications/index.html'), publicationsRedirect),
     writeFile(resolve(outputRoot, '.nojekyll'), '')
   ]);
-  return { publications: publications.length, images: publications.filter(paper => paper.hasImage).length, updated };
+  return {publications: publications.length, images: publications.filter(p=>p.hasImage).length, updated};
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = await build({ requireImages: process.argv.includes('--require-images') });
-  console.log(`Built homepage and publications: ${result.publications} papers, ${result.images} images. Last updated ${result.updated}.`);
+  console.log(`Built homepage: ${result.publications} papers, ${result.images} images. Last updated ${result.updated}.`);
 }

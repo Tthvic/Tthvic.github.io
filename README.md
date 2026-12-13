@@ -1,12 +1,12 @@
 # Jiasen Li 的个人学术主页
 
-这是一个可以部署到 GitHub Pages 的静态网站。采用英文排版，包含个人介绍、论文展示和按年份整理的完整论文页，Google Scholar、GitHub 和邮箱入口放在简介下方。
+英文个人主页。顶部显示头像、身份、学校、简介和联系方式，下面直接列出全部论文。点击论文配图可以查看大图。
 
 网站通过 GitHub Actions 发布到 [tthvic.github.io](https://tthvic.github.io/)。[源代码仓库](https://github.com/Tthvic/Tthvic.github.io)保留资料、原图和模板，也可以先用本地预览检查修改效果。
 
 ## 本地浏览
 
-在项目目录中运行：
+在项目目录中运行以下命令。
 
 ```sh
 npm run dev
@@ -22,11 +22,15 @@ Windows 也可以右键 `preview.ps1`，选择“使用 PowerShell 运行”。�
 | --- | --- |
 | 姓名、单位、简介、邮箱、Scholar、GitHub | `content/profile.json` |
 | 首页头像、分享预览图 | 替换方形图片 `assets/jiasen-li.jpg`。更改文件名时同步修改 `profile.json` 的 `avatar` |
+| 学校标识 | `profile.json` 的 `affiliationLogo` 使用相对 `assets/` 的路径，移除此字段即可隐藏 |
+| 英文简历 | 在 `profile.json` 中添加 `cv` 字段，填入公开简历的网址后显示 CV 链接 |
 | 新增或更新论文、作者、年份、会议和链接 | `content/publications.json` |
 | 论文配图 | `assets/papers/` |
 | 字体、颜色、间距和手机排版 | `src/styles.css` |
 
-新增论文时，复制一条论文记录并填写标题、作者、会议、年份、链接和配图路径即可。`selected: true` 表示在首页 Publications 中展示，所有记录都会进入完整论文页。年份自动倒序，同一年由 `order` 决定顺序。
+新增论文时，复制一条论文记录，设置唯一的 `id`，填写标题、作者、会议、年份、链接和配图路径。所有记录都会出现在首页，按年份倒序排列，同年按 `order` 从小到大排列。
+
+标签页标题使用 `name`。Email 按钮使用 `email` 生成发信链接。邮箱地址可以从链接和公开仓库中读取。
 
 论文作者按资料中的顺序展示。姓名与 `profile.json` 中的 `authorNames` 匹配时自动加粗。共同贡献作者设置 `equal: true`，通讯作者设置 `corresponding: true`。请根据论文原文填写这些字段。
 
@@ -44,28 +48,29 @@ Windows 也可以右键 `preview.ps1`，选择“使用 PowerShell 运行”。�
 npm run build
 ```
 
-生成的 `dist/` 可以直接作为 GitHub Pages 发布内容。首页和 `publications/` 都是独立 HTML，使用相对路径，兼容个人域名、`username.github.io` 和仓库子路径。
+生成的 `dist/` 可以直接作为 GitHub Pages 发布内容。旧网址 `publications/` 会跳到首页论文列表，带论文 ID 的旧链接也能定位到对应论文。
 
 已经准备好 `.github/workflows/deploy-pages.yml`，提交到 `main` 后会自动构建并发布 `dist/`，无需手动复制生成文件，也不需要额外填写 Token。
 
-已配置的发布方式：
+### 发布配置
 
-- 仓库：**Tthvic/Tthvic.github.io**，源文件保存在 `main` 分支。
+- 仓库 **Tthvic/Tthvic.github.io** 的源文件保存在 `main` 分支。
 - **Settings → Pages → Build and deployment → Source** 使用 **GitHub Actions**。
-- 在 **Actions → Deploy GitHub Pages** 中查看每次发布进度；也可选择 **Run workflow** 手动重新发布。
-- 发布成功后的主页地址为 **https://tthvic.github.io/**，完整论文页为 **https://tthvic.github.io/publications/**。
+- 在 **Actions → Deploy GitHub Pages** 中查看每次发布进度，也可选择 **Run workflow** 手动重新发布。
+- 查看[主页](https://tthvic.github.io/)或直接跳转到[论文列表](https://tthvic.github.io/#publications)。
 
 后续只需更新资料或配图，再提交到 `main`。工作流会校验论文配图、重新生成页面并发布。页尾日期仍由资料中的 `updatedAt` 控制。`dist/` 是自动生成的文件夹，已从 Git 提交中排除。
 
-配置依据：[GitHub Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
+发布流程使用 [GitHub Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
 
-不要直接修改 `dist/` 内的 HTML；这些文件会从资料和模板重新生成。请修改 `content/`、`src/` 和 `assets/`。
+直接修改 `content/`、`src/` 和 `assets/`，构建时会重新生成 `dist/` 中的 HTML。首页内嵌 `src/styles.css` 和 `src/view.js`。`assets/styles.css` 仅供缓存中的旧版页面使用。
 
 ## 项目结构
 
 ```text
 content/          个人资料和论文记录
 assets/papers/    论文原图
+assets/fonts/     本地字体及对应的 OFL 授权文件
 src/              共用样式和页面模板
 scripts/          本地预览与静态页面生成
 dist/             可直接部署的静态网站
