@@ -28,11 +28,12 @@ async function exists(path) {
 }
 
 export async function build({ requireImages = false } = {}) {
-  const [profile, publications, sources, template] = await Promise.all([
+  const [profile, publications, sources, template, styles] = await Promise.all([
     readFile(resolve(projectRoot, 'content/profile.json'), 'utf8').then(JSON.parse),
     readFile(resolve(projectRoot, 'content/publications.json'), 'utf8').then(JSON.parse),
     readFile(resolve(projectRoot, 'content/asset-sources.json'), 'utf8').then(JSON.parse),
-    readFile(resolve(projectRoot, 'src/page.html'), 'utf8')
+    readFile(resolve(projectRoot, 'src/page.html'), 'utf8'),
+    readFile(resolve(projectRoot, 'src/styles.css'), 'utf8')
   ]);
   if (!profile.name || !profile.email || !Array.isArray(profile.bio)) throw new Error('Incomplete profile.');
   if (!await exists(localAsset(profile.avatar))) throw new Error('Missing profile avatar.');
@@ -100,7 +101,7 @@ export async function build({ requireImages = false } = {}) {
       </div>${entries}${legend}</section>`;
   }
   const profileMarkup = `<section class="jl-profile" aria-label="About ${escapeHtml(profile.name)}">
-    <img class="jl-avatar" src="assets/${escapeHtml(profile.avatar)}" width="1080" height="1080" fetchpriority="high" alt="Illustrated portrait of ${escapeHtml(profile.name)}">
+    <img class="jl-avatar" src="assets/${escapeHtml(profile.avatar)}" width="216" height="216" fetchpriority="high" alt="Illustrated portrait of ${escapeHtml(profile.name)}">
     <div class="jl-identity">
       <h1>${escapeHtml(profile.name)}<span class="jl-name-dot" aria-hidden="true">.</span></h1>
       <p class="jl-affiliation"><span class="jl-role">${escapeHtml(profile.role)}</span> ${escapeHtml(profile.affiliation)}</p>
@@ -123,7 +124,7 @@ export async function build({ requireImages = false } = {}) {
       AVATAR_URL: externalUrl(new URL('assets/' + profile.avatar, profile.siteUrl).href),
       DESCRIPTION: escapeHtml(archive ? `Publications by ${profile.name}, with links to papers and source code.` : profile.description),
       NAME: escapeHtml(profile.name), EMAIL: escapeHtml(profile.email),
-      VIEW: archive ? 'publications' : 'home', BASE: base, HOME: base || './', PUBLICATIONS: archive ? './' : 'publications/',
+      STYLES: styles, VIEW: archive ? 'publications' : 'home', HOME: base || './', PUBLICATIONS: archive ? './' : 'publications/',
       HOME_CURRENT: archive ? '' : 'aria-current="page"', PUB_CURRENT: archive ? 'aria-current="page"' : '',
       FAVICON: escapeHtml(favicon), UPDATED_ISO: updated, UPDATED_LABEL: updatedLabel,
       BODY: archive ? publicationSection(base, true) : profileMarkup + publicationSection(base)
@@ -140,7 +141,8 @@ export async function build({ requireImages = false } = {}) {
   await Promise.all([
     writeFile(resolve(outputRoot, 'index.html'), renderPage()),
     writeFile(resolve(outputRoot, 'publications/index.html'), renderPage(true)),
-    cp(resolve(projectRoot, 'src/styles.css'), resolve(outputRoot, 'assets/styles.css')),
+    // Old cached HTML still requests this file. New pages carry their own styles.
+    writeFile(resolve(outputRoot, 'assets/styles.css'), styles),
     writeFile(resolve(outputRoot, '.nojekyll'), '')
   ]);
   return { publications: publications.length, images: publications.filter(paper => paper.hasImage).length, updated };
