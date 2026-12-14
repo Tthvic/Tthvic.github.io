@@ -1,4 +1,4 @@
-function concert(score,pianoMotion){
+function concert(score,pianoMotion,singing,portraitPerformance){
   const panel=document.querySelector('.concert');
   const find=s=>panel.querySelector(s);
   const audio=find('audio'), ask=find('.overture'), accept=find('.accept'), glass=find('.music-glass');
@@ -17,6 +17,8 @@ function concert(score,pianoMotion){
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
   const {sin,PI,max,min}=Math;
   const piano=pianoMotion(score);
+  const singer=portraitPerformance(singing(score),reduce);
+  const pausedVisuals=()=>document.hidden||(!singer.enlarged()&&pausePage());
   const clamp=t=>max(0,min(1,t));
   const inviteKey='qing-tian:invited';
   const solo=find('.messenger').getContext('2d');
@@ -144,6 +146,7 @@ function concert(score,pianoMotion){
     const wasPlaying=mode==='full'||mode==='mini';
     clearTimeout(expireTimer);clearTimeout(foldTimer);
     playing=busy=pin=false;
+    singer.stop();
     scrubbing=hold=false;
     blendStart=-Infinity;
     cancelAnimationFrame(frame);frame=0;
@@ -197,6 +200,7 @@ function concert(score,pianoMotion){
     if(audio.paused)return;
     const opening=mode==='off'||mode==='ask';
     busy=false;playing=true;
+    singer.start();
     if(opening){
       hold=false;
       blendStart=-Infinity;
@@ -227,6 +231,7 @@ function concert(score,pianoMotion){
   audio.addEventListener('waiting',freeze);
   audio.addEventListener('pause',()=>{
     busy=false;
+    singer.stop();
     if(!panel.hidden&&!audio.ended){
       freeze();controls();draw();
       status.textContent='Music paused.';
@@ -238,10 +243,10 @@ function concert(score,pianoMotion){
   audio.addEventListener('loadedmetadata',updateTime);
   audio.addEventListener('seeking',()=>{
     soloist=null;
-    if(!stage.hidden)freeze();
+    if(mode==='mini'||mode==='full')freeze();
   });
   function resumeAtCursor(){
-    if(stage.hidden)return;
+    if(mode!=='mini'&&mode!=='full')return;
     playing=!audio.paused&&audio.readyState>=3;
     if(playing)blendPose();
     draw();
@@ -460,10 +465,15 @@ function concert(score,pianoMotion){
   function draw(){
     if(frame)cancelAnimationFrame(frame);
     frame=0;
-    if(stage.hidden||pausePage()||(!audio.paused&&(scrubbing||hold)))return;
+    if((mode!=='mini'&&mode!=='full')||pausedVisuals()||(!audio.paused&&(scrubbing||hold)))return;
     const t=audio.currentTime, now=performance.now(), motion=!reduce.matches&&playing;
     const blend=motion?clamp((now-blendStart)/420):1;
     const mix=blend*blend*(3-2*blend);
+    if(playing)singer.draw(t,now);
+    if(singer.enlarged()){
+      if(motion)frame=requestAnimationFrame(step);
+      return;
+    }
     if(soloist&&(!motion||t<soloist.start||t-soloist.answer>.84))soloist=null;
     for(const member of group){
       const {ctx,kind,phase,hello,voice,light}=member;
@@ -499,12 +509,12 @@ function concert(score,pianoMotion){
   }
   function step(ts){
     frame=0;
-    if(ts-lastDraw>=(stageVisible?14:49)){lastDraw=ts;draw()}
+    if(ts-lastDraw>=(stageVisible||singer.visible()?14:49)){lastDraw=ts;draw()}
     else frame=requestAnimationFrame(step);
   }
   function visibility(){
     waitToAsk();
-    if(pausePage()){
+    if(pausedVisuals()){
       cancelAnimationFrame(frame);frame=0;
     }else draw();
   }

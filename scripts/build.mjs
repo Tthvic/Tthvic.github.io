@@ -49,8 +49,9 @@ export async function build({ requireImages = false } = {}) {
   const modules = await Promise.all(['optics.js','lake-effect.js','landscapes.js','identity.js','papers.js','celebrate.js','controls.css','celebrate.css']
     .map(file=>readFile(resolve(projectRoot,'src',file),'utf8')));
   const controlsCss=modules.splice(-2).join('\n');
-  const [music, musicCss, concert, score, motion] = await Promise.all(
-    ['music.html','music.css','music.js','score.json','music-motion.js'].map(file=>readFile(resolve(projectRoot,'src',file),'utf8')));
+  const [music, musicCss, concert, score, motion, singing, portrait] = await Promise.all(
+    ['music.html','music.css','music.js','score.json','music-motion.js','singing.js','portrait-performance.js']
+      .map(file=>readFile(resolve(projectRoot,'src',file),'utf8')));
   if (!await exists(localAsset('qing-tian.mp3'))) throw new Error('Missing music track');
   if (!profile.name || !profile.email || !Array.isArray(profile.bio)) throw new Error('Incomplete profile.');
   if (!await exists(localAsset(profile.avatar))) throw new Error('Missing profile avatar.');
@@ -192,7 +193,7 @@ export async function build({ requireImages = false } = {}) {
       BIO: bio, EMAIL: escapeHtml(profile.email), SCHOLAR: externalUrl(profile.scholar), GITHUB: externalUrl(profile.github),
       SCHOLAR_ICON:icon('scholar'), METRICS:metrics, NOTES:legend(publications), PAPERS:publications.map(paperMarkup).join(''),
       UPDATED_ISO:updated, UPDATED_LABEL:updatedLabel,
-      MUSIC:music, CONCERT:`(${concert.trim()})(${JSON.stringify(JSON.parse(score)).replaceAll('<','\\u003c')},${motion.trim()});`,
+      MUSIC:music, CONCERT:`(${concert.trim()})(${JSON.stringify(JSON.parse(score)).replaceAll('<','\\u003c')},${motion.trim()},${singing.trim()},${portrait.trim()});`,
       STYLES: [styles,extraStyles,viewerCss,controlsCss,musicCss].join('\n'), BEHAVIOR:[behavior,viewerJs,...modules].join('\n'), SCENERY:scenery, EXTRAS:renderExtras(additional), VIEWER:viewerMarkup
     };
     const page = news.length ? template : template.replace(/<a href="#news">News<\/a>/, '').replace(/<section class="updates wrap"[\s\S]*?<\/section>/, '');

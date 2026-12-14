@@ -2,7 +2,7 @@
   const view = document.querySelector('#viewer');
   if (!view?.showModal) return;
   const find = selector => view.querySelector(selector);
-  const stage = find('.figure-area'), image = find('.figure-area img');
+  const stage = find('.figure-area'), image = find('.figure-sheet'), picture = find('.figure-sheet img');
   const caption = find('.caption'), veil = find('.veil'), tools = find('.viewer-tools');
   const close = find('.caption button'), zoom = find('.zoom-btn'), dock = find('.dock');
   const label = find('#figure-label'), counter = find('#fig-index');
@@ -143,7 +143,7 @@
       const pad=pads[i];
       dock.scrollTo({left:pad.offsetLeft-(dock.clientWidth-pad.offsetWidth)/2,behavior:reduce.matches?'instant':'smooth'});
     }
-    image.alt=small.alt; image.src=link.href;
+    picture.alt=small.alt; picture.src=link.href;
     cancel(image);fit();place(neutral());shade(1,200);state();
   }
   // Lay out the incoming figure at its own native aspect ratio. Both images
@@ -328,7 +328,7 @@
   }
   stage.addEventListener('pointerdown',e=>{
     if(closing||e.button!==0||pointers.size>=2)return;
-    const onImage=e.target===image || e.target===turn?.incoming;
+    const onImage=image.contains(e.target) || e.target===turn?.incoming;
     finishTurn();
     wake();
     stage.setPointerCapture(e.pointerId);

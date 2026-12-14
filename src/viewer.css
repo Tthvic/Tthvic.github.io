@@ -20,19 +20,21 @@ html:has(#viewer[open]) { overflow:hidden; overscroll-behavior:none; padding-rig
   pointer-events:none;
 }
 #viewer .figure-area { touch-action:none; cursor:zoom-out }
-#viewer .figure-area img {
+#viewer .figure-area > * {
   position:absolute; display:block; max-width:none; max-height:none;
   -webkit-user-drag:none; cursor:zoom-in; will-change:transform; transform-origin:center;
   background:white; box-shadow:0 18px 54px #02081624,0 2px 6px #0207110d;
   border-radius:clamp(6px,1vw,14px);
 }
 #viewer[data-turn] .figure-area { cursor:grabbing }
-#viewer[data-turn] .figure-area img {
+#viewer[data-turn] .figure-area > * {
   will-change:transform,opacity,filter; cursor:grabbing;
 }
-#viewer[data-portrait] .figure-area img { border-radius:8% }
-#viewer[data-large] .figure-area img { cursor:grab }
-#viewer[data-large] .figure-area img:active { cursor:grabbing }
+#viewer .figure-sheet{overflow:hidden}
+#viewer .figure-sheet img{display:block;width:100%;height:100%}
+#viewer[data-portrait] .figure-sheet { border-radius:8% }
+#viewer[data-large] .figure-area > * { cursor:grab }
+#viewer[data-large] .figure-area > *:active { cursor:grabbing }
 #viewer .caption, #viewer .viewer-tools {
   position:absolute; left:0; right:0; z-index:1; display:flex;
   align-items:center; pointer-events:none;

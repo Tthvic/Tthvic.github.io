@@ -105,7 +105,8 @@ main.wrap{position:relative;z-index:1}
 .intro{display:grid;grid-template-columns:var(--photo) 1fr;grid-template-rows:auto auto;column-gap:var(--col-gap);row-gap:12px;align-content:center;padding:27px 0 38px}
 .portrait{position:relative;grid-row:1/3;align-self:center}
 .portrait-view{position:relative;display:block;cursor:zoom-in;overflow:hidden;background:#d2e5e0;border-radius:12.5%;box-shadow:inset 0 0 0 1px #1d344211}
-.portrait-view img{width:100%;transition:transform .55s var(--ease)}
+.portrait-art{position:relative;display:block;transition:transform .55s var(--ease)}
+.portrait-view img{width:100%}
 .portrait-view::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 61%,#1c242122 78%,#0f191d4a);pointer-events:none;border-radius:inherit}
 .profiles{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:2px 7px;display:flex;align-items:center;color:white;
   --tint:14 31 41;--opacity:.31;--glint:#ffffffe3;--edge:#ffffff40;--shadow-alpha:.25;--frost:7px;--depth:5 18 30;
@@ -188,7 +189,7 @@ footer::after{content:"";background:linear-gradient(transparent 40%,#061a2c7a 65
 @media(hover:hover){
  .profiles a:hover,.profiles a:focus-visible{background-color:#ffffff2e;transform:translateY(-1px)}
  .profiles a:is(:hover,:focus-visible)::after{content:attr(aria-label);background:rgb(15 21 25/.87);color:#fff;position:absolute;bottom:calc(100% + 9px);padding:5px 9px;border-radius:7px;font:500 .77rem/1.3 var(--text)}
- .portrait-view:hover img{transform:scale(1.03)}
+ .portrait-view:hover .portrait-art{transform:scale(1.03)}
  .figure:hover{transform:scale(1.043);box-shadow:0 0 0 1px #7693a552,0 6px 17px #1a3d5015}
  .figure:hover .icon{opacity:1;transform:none}
  .foot-links>*:hover{--opacity:.19}
@@ -278,7 +279,7 @@ footer::after{content:"";background:linear-gradient(transparent 40%,#061a2c7a 65
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}
- .figure:hover,.portrait-view:hover img{transform:none}
+ .figure:hover,.portrait-view:hover .portrait-art{transform:none}
 }
 @media print{
  .sky,.mast,.profiles,.foot-links,.lake,.back-top,.outro h2,footer::after,.figure .icon,details summary{display:none!important}
