@@ -14,11 +14,41 @@
 .concert button:active{transform:scale(.89)}
 .concert .music-glass{
   pointer-events:auto;align-items:center;display:flex;gap:3px;padding:9px 9px 9px 12px;
-  --opacity:.84;--frost:19px;box-shadow:var(--glass),0 8px 27px -13px #081c4145;
-  background:linear-gradient(125deg,#ebf5ff27,transparent 46%,#a9d5fe10),rgb(var(--tint)/var(--opacity));
-  border-radius:36px;
+  --frost:7px;--opacity:.45;border-radius:36px;color:var(--ink);
+  transition:color .24s,background-color .24s,box-shadow .24s;
 }
-[data-theme=dark] .concert .music-glass{--opacity:.82}
+.concert[data-state=mini] .music-glass{--frost:5px;--opacity:.29}
+/* Keep white controls legible even when the glass passes over a white paper. */
+[data-theme=dark] .concert:not([data-lake]) .music-glass{
+  --muted:#edf0f6;
+  -webkit-backdrop-filter:saturate(160%) brightness(.55) blur(var(--frost));
+  backdrop-filter:var(--refract,) saturate(160%) brightness(.55) blur(var(--frost));
+}
+.concert:not([data-lake]) .music-glass{--muted:color-mix(in srgb,var(--ink) 80%,transparent)}
+.concert .music-glass::after{
+  opacity:1;
+  background:radial-gradient(ellipse 64px 47px at 14% 72%,#809afb24,transparent),
+    radial-gradient(ellipse 48px 38px at 30% 0,#ffca9826,transparent),
+    radial-gradient(68px circle at var(--mx,-80px) var(--my,50%),#b6dfff42,transparent);
+}
+.concert .music-glass::before{
+  background:linear-gradient(140deg,#fff,transparent 35% 59%,#ffffffa1),
+    radial-gradient(58px at var(--mx,-80px) var(--my,0px),white,transparent)
+}
+.concert[data-lake] .music-glass{
+  --ink:#fff;--muted:#f2f6ff;--tint:14 31 58;--depth:255 255 255;
+  --opacity:.38;--frost:7px;
+  box-shadow:0 6px 22px -6px #06122c48,0 0 0 .6px #28407124,
+    inset 0 1.25px 1px #ffffff7a,inset 0 -1px 1px #f6fdff4a,inset 0 0 12px #c0e2ff1f;
+  text-shadow:0 1px 4px #00132d50;
+  -webkit-backdrop-filter:saturate(155%) brightness(.86) blur(var(--frost));
+  backdrop-filter:var(--refract,) saturate(155%) brightness(.86) blur(var(--frost));
+}
+.concert[data-state=mini][data-lake] .music-glass{--opacity:.23;--frost:5px}
+.concert[data-lake] .music-glass::before{opacity:.73}
+.concert[data-lake] .transport{background:#ffffff20}
+.concert[data-lake] .music-close{color:#f8fbff}
+.concert[data-lake] .track input{--depth:255 255 255}
 .music-glass .overture,.music-glass .now-playing{display:flex;align-items:center;gap:11px}
 .concert .messenger{width:82px;height:82px;margin:-16px -15px -16px -13px;pointer-events:none}
 .invitation{display:grid;align-content:center;gap:3px;text-align:left}
@@ -31,9 +61,9 @@
 .music-glass .now-playing{gap:13px}
 .concert:not([data-state=ask]) .music-glass{padding:7px 7px 7px 8px;gap:0}
 .concert .song-cover{width:44px;height:44px;position:relative;border-radius:50%}
-.song-cover svg{width:100%;height:100%;border-radius:50%;box-shadow:0 2px 6px #1829452b}
+.song-cover svg{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 .8px #ffffff87,0 2px 6px #1829452b}
 .song-cover .levels{position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:center;align-items:center;height:9px;gap:2px}
-.song-cover i{background:white;border-radius:4px;width:2px;height:3px;box-shadow:0 1px 3px #37284666}
+.song-cover i{background:white;border-radius:4px;width:2px;height:10px;transform:scaleY(.2);box-shadow:0 1px 3px #37284666}
 .concert .track{width:165px;display:grid;padding-top:6px}
 .track-name{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .piano-credit{font-size:.72rem;color:var(--muted);line-height:1.2;margin-top:1px}
@@ -50,11 +80,14 @@
 [data-theme=dark] .track input{--depth:255 255 255}
 .transport svg{width:20px;height:20px;fill:currentColor}
 .concert[data-running] .play-icon,.concert:not([data-running]) .pause-icon{display:none}
-.concert[data-state=mini] .now-playing{gap:7px}
+.concert[data-state=mini] .now-playing{gap:5px}
 .concert[data-state=mini] .song-cover{width:38px;height:38px}
 .concert[data-state=mini]{left:max(18px,env(safe-area-inset-left),calc(var(--wing) / 2 - 63px))}
 .concert[data-state=mini] .transport{background:none}
-.concert[data-state=mini] .music-close{width:30px}
+.concert[data-state=mini] .music-close{width:33px}
+.concert[data-state=mini] .music-close::before{
+  content:"";height:16px;width:1px;border-radius:1px;background:currentColor;opacity:.21;position:absolute;margin-right:32px;
+}
 /* The stage belongs to its section, independently of the floating controls. */
 .ensemble{
   --wing:calc((100vw - var(--width) - 16px) / 2);
@@ -67,6 +100,31 @@
 .works>.ensemble{top:82px}
 .duet{display:flex;align-items:flex-end;justify-content:center;gap:5px;width:var(--wing)}
 .ensemble .musician{position:relative;display:grid;place-items:center;border-radius:50%;width:var(--seat);height:var(--seat);pointer-events:auto;cursor:pointer}
+.musician[data-kind=orange]{--light:255 169 56}
+.musician[data-kind=cloud]{--light:255 128 180}
+.musician[data-kind=tide]{--light:50 209 202}
+.musician[data-kind=moon]{--light:163 137 255}
+/* The upper glow is wide and soft. Only its tiny reflection has a defined edge. */
+.stage-light{
+  position:absolute;pointer-events:none;opacity:0;top:-65%;left:-38%;width:176%;height:183%;
+  background:radial-gradient(ellipse 43% 43% at 50% 43%,rgb(var(--light)/.35),rgb(var(--light)/.1) 54%,transparent),
+    radial-gradient(ellipse 46% 9% at 50% 85%,rgb(var(--light)/.4),transparent);
+}
+.stage-light::before,.stage-light::after{
+  content:"";position:absolute;left:50%;top:23%;transform:translate(-50%,-50%);border-radius:50%;
+}
+.stage-light::before{
+  width:19%;height:2.4%;background:radial-gradient(ellipse,#fff,rgb(var(--light)/.84) 55%,transparent);
+  box-shadow:0 0 6px 2px rgb(var(--light)/.4),0 8px 16px 6px rgb(var(--light)/.32);
+}
+.stage-light::after{
+  width:77%;height:48%;top:46%;border-radius:0;
+  background:conic-gradient(from 145deg at 50% -27%,transparent 0deg,rgb(var(--light)/.24) 20deg,
+    rgb(var(--light)/.39) 35deg,rgb(var(--light)/.24) 50deg,transparent 70deg);
+  mask-image:linear-gradient(black,transparent 92%);filter:blur(2px);
+}
+.musician[data-kind=cloud] .stage-light{top:-56%}
+footer .stage-light::before,[data-theme=dark] .stage-light::before{background:#fffdf1ed}
 .musician canvas{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:160%;height:160%;pointer-events:none}
 .musician:focus-visible{outline-offset:-5px}
 footer>.ensemble{top:27%;left:0;right:0;justify-content:center}
@@ -104,10 +162,10 @@ body:has(dialog[open]) :is(.concert,.ensemble){visibility:hidden}
   .ensemble{--seat:clamp(46px,15vw,65px);width:100%;justify-content:center}
   main .ensemble{
     position:relative;top:auto;left:auto;right:auto;transform:none;grid-column:1/-1;
-    padding:9px 0 12px;gap:3px;
+    padding:19px 0 12px;gap:3px;
   }
   .ensemble .duet{width:auto;gap:3px}
-  body:has(.concert:not([hidden])) .outro{padding-bottom:calc(86px + env(safe-area-inset-bottom));height:auto;padding-top:24px}
+  body:has(.concert:not([hidden])) .outro{padding-bottom:calc(94px + env(safe-area-inset-bottom));height:auto;padding-top:24px}
   html:has(.concert:not([hidden])){scroll-padding-bottom:108px}
 }
 @media(max-width:595px){
@@ -129,7 +187,13 @@ body:has(dialog[open]) :is(.concert,.ensemble){visibility:hidden}
   .music-glass .now-playing{gap:7px}
   .foot-links{gap:7px}
 }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .concert .music-glass{background:var(--bg)}
+  .concert[data-lake] .music-glass{background:#15253e}
+}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   .concert .music-glass{background:var(--bg);border:1px solid var(--rule)}
+  .concert[data-lake] .music-glass{background:#15253e!important}
+  .concert .music-glass::after,.stage-light{display:none}
 }
 @media print{.concert,.ensemble,.song-link{display:none!important}}

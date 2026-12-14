@@ -23,16 +23,17 @@
     const defs=svg('svg',{'aria-hidden':'true',width:0,height:0,style:'position:absolute;pointer-events:none;overflow:hidden'});
     document.body.append(defs);
     const cache=new Map();
-    function create(w,h){
-      const id='lens-'+w+'-'+h;
+    function create(w,h,r){
+      const id='lens-'+w+'-'+h+'-'+r;
       if(cache.has(id))return id;
       const canvas=document.createElement('canvas');
       canvas.width=w;canvas.height=h;
       const ctx=canvas.getContext('2d');
       if(!ctx)return;
-      const map=ctx.createImageData(w,h), r=h*.5, rim=Math.min(10,r*.5);
+      const map=ctx.createImageData(w,h), rim=Math.min(10,r*.5);
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-        const dx=x+.5-Math.max(r,Math.min(x+.5,w-r)),dy=y+.5-r;
+        const dx=x+.5-Math.max(r,Math.min(x+.5,w-r));
+        const dy=y+.5-Math.max(r,Math.min(y+.5,h-r));
         const d=Math.hypot(dx,dy);
         const depth=Math.max(0,Math.min(1,(r-d)/rim));
         const bend=-Math.pow(1-depth,2)*114/(d||1);
@@ -52,8 +53,9 @@
     const observer=new ResizeObserver(entries=>{
       for(const {target} of entries) {
         const w=target.offsetWidth,h=target.offsetHeight;
-        if(!h||h>w||w>640)continue;
-        const id=create(w,h);
+        if(!h||!w||Math.max(w,h)>640)continue;
+        const radius=parseFloat(getComputedStyle(target).borderTopLeftRadius);
+        const id=create(w,h,Math.min(w/2,h/2,radius||h/2));
         if(!id)continue;
         target.style.setProperty('--refract','url(#'+id+')');
         target.classList.add('optical');

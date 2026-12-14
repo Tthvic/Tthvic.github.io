@@ -1,4 +1,4 @@
-function concert(score){
+function concert(score,pianoMotion){
   const panel=document.querySelector('.concert');
   const find=s=>panel.querySelector(s);
   const audio=find('audio'), ask=find('.overture'), accept=find('.accept'), glass=find('.music-glass');
@@ -15,13 +15,15 @@ function concert(score){
   const label=(button,text)=>{button.setAttribute('aria-label',text);button.title=text};
   const pausePage=()=>document.hidden||document.querySelector('dialog[open]');
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-  const {sin,PI,exp,max,min}=Math;
+  const {sin,PI,max,min}=Math;
+  const piano=pianoMotion(score);
   const clamp=t=>max(0,min(1,t));
   const inviteKey='qing-tian:invited';
   const solo=find('.messenger').getContext('2d');
   let mode='off', playing=false, busy=false, generation=0, frame=0, lastDraw=0;
   let inviteTimer, expireTimer, foldTimer, remaining=22000, since=0, idle=0;
   let invited=false, pin=false, origin=null, keyStart=false;
+  let scrubbing=false,hold=false,blendStart=-Infinity;
   try{invited=sessionStorage.getItem(inviteKey)==='yes'}catch{}
   const group=[];
   const animate=(el,frames,options)=>!reduce.matches&&el.animate?.(frames,options);
@@ -62,6 +64,19 @@ function concert(score){
       if(mode==='full'&&!pin&&!progress.matches(':focus')&&!panel.querySelector(':focus-visible'))show('mini');
     },narrow.matches?6000:9500);
   }
+  // Only the controls change contrast when they pass over the landscape.
+  const lake=footer.closest('footer');
+  function contrast(){
+    if(panel.hidden)return;
+    const water=lake.getBoundingClientRect(),box=panel.getBoundingClientRect();
+    panel.toggleAttribute('data-lake',box.top+box.height*.5>water.top+water.height*.43);
+  }
+  if(window.ResizeObserver){
+    const sizes=new ResizeObserver(contrast);
+    sizes.observe(panel);
+    sizes.observe(document.body);
+  }
+  window.addEventListener('resize',contrast);
   function show(next){
     const old=mode;
     const morph=!reduce.matches&&old!=='off'&&next!=='off'&&old!==next;
@@ -83,6 +98,7 @@ function concert(score){
     cover.setAttribute('aria-expanded',String(next==='full'));
     label(cover,next==='full'?'Minimize player':'Expand player');
     label(close,active?'Stop music':'Not now');
+    contrast();
     if(old==='off'||old==='ask'&&active){
       animate(glass,[
         {opacity:0,transform:'translateY(13px) scale(.93)'},
@@ -100,7 +116,7 @@ function concert(score){
     }
     if(next==='ask'&&cast.paint){
       cast.paint(solo,'orange',{gx:narrow.matches ? .58 : 0,gy:narrow.matches ? -.15 : .43,joy:1,lean:.075});
-      accessories(solo,'host',0,0,0);
+      accessories(solo,'host');
       animate(find('.messenger'),[{transform:'translateY(5px) rotate(-13deg)'},{transform:'translateY(-4px) rotate(7deg)',offset:.6},{transform:'none'}],
         {duration:660,easing:'ease-out'});
     }
@@ -128,6 +144,8 @@ function concert(score){
     const wasPlaying=mode==='full'||mode==='mini';
     clearTimeout(expireTimer);clearTimeout(foldTimer);
     playing=busy=pin=false;
+    scrubbing=hold=false;
+    blendStart=-Infinity;
     cancelAnimationFrame(frame);frame=0;
     if(!audio.paused)audio.pause();
     if(audio.readyState)audio.currentTime=0;
@@ -180,6 +198,8 @@ function concert(score){
     const opening=mode==='off'||mode==='ask';
     busy=false;playing=true;
     if(opening){
+      hold=false;
+      blendStart=-Infinity;
       const host=mode==='ask'?find('.messenger').getBoundingClientRect():null;
       show('full');
       cast.gather?.(true);
@@ -188,19 +208,27 @@ function concert(score){
       if(keyStart)toggle.focus({preventScroll:true});
     }
     status.textContent='Playing Qing Tian by Lazypianist.';
-    controls();updateTime();draw();
+    controls();updateTime();
+    if(!opening)blendPose();
+    draw();
+  }
+  function blendPose(){
+    if(!hold||scrubbing||audio.seeking)return;
+    hold=false;
+    blendStart=performance.now();
+    for(const member of group)member.from=member.last;
   }
   function freeze(){
     playing=false;
     cancelAnimationFrame(frame);frame=0;
-    if(mode==='full'||mode==='mini')draw();
+    hold=true;
   }
   audio.addEventListener('playing',sound);
   audio.addEventListener('waiting',freeze);
   audio.addEventListener('pause',()=>{
     busy=false;
     if(!panel.hidden&&!audio.ended){
-      freeze();controls();
+      freeze();controls();draw();
       status.textContent='Music paused.';
     }
   });
@@ -208,11 +236,25 @@ function concert(score){
   audio.addEventListener('error',()=>{if(audio.error&&mode!=='off'&&!busy)finish({failed:true})});
   audio.addEventListener('timeupdate',updateTime);
   audio.addEventListener('loadedmetadata',updateTime);
-  audio.addEventListener('seeking',()=>{soloist=null;freeze()});
-  audio.addEventListener('seeked',()=>{
+  audio.addEventListener('seeking',()=>{
+    soloist=null;
+    if(!stage.hidden)freeze();
+  });
+  function resumeAtCursor(){
     if(stage.hidden)return;
     playing=!audio.paused&&audio.readyState>=3;
+    if(playing)blendPose();
     draw();
+  }
+  audio.addEventListener('seeked',resumeAtCursor);
+  progress.addEventListener('pointerdown',event=>{
+    scrubbing=true;
+    hold=true;
+    progress.setPointerCapture(event.pointerId);
+  });
+  progress.addEventListener('lostpointercapture',()=>{
+    scrubbing=false;
+    if(!audio.seeking)resumeAtCursor();
   });
   progress.addEventListener('input',()=>{
     audio.currentTime=Number(progress.value);
@@ -233,6 +275,7 @@ function concert(score){
   window.addEventListener('scroll',()=>{
     idle=performance.now()+1000;
     if(mode==='full'&&!pin&&!progress.matches(':focus')&&!panel.querySelector(':focus-visible'))show('mini');
+    else if(mode==='full'||mode==='mini')contrast();
   },{passive:true});
 
   // Choose a document location only when the song starts. The player can
@@ -245,7 +288,6 @@ function concert(score){
     }
   });
   function placeStage(){
-    const lake=footer.closest('footer');
     if(lake.getBoundingClientRect().top<innerHeight*.68){
       anchor=lake;
     }else{
@@ -275,62 +317,38 @@ function concert(score){
     if(stageVisible&&!playing)draw();
   },{rootMargin:'90px'}).observe(stage);
 
-  // All four parts use the same media clock, including after seeks and stalls.
-  function after(events,t){
-    let a=0,b=events.length;
-    while(a<b){
-      const mid=(a+b)>>1;
-      if(events[mid][0]<=t)a=mid+1;else b=mid;
-    }
-    return a;
-  }
-  function envelope(voice,t,decay){
-    const events=score.tracks[voice], end=after(events,t);
-    let peak=0,note=60,swing=0,bounce=0;
-    const chord=[];
-    for(let i=end-1;i>=0&&t-events[i][0]<decay*5;i--){
-      const [start,level,pitch]=events[i],dt=t-start;
-      const energy=level*(1-exp(-dt/.012))*exp(-dt/decay);
-      if(energy>peak){peak=energy;note=pitch}
-      // A short compression, then a weight-dependent return to rest.
-      const u=dt/decay;
-      const spring=level*u*exp(1-u);
-      bounce=max(bounce,spring);
-      swing+=spring*(pitch%2?1:-1);
-      if(voice==='keys'&&energy>.12)chord.push(pitch);
-    }
-    return {peak,note,chord,swing:Math.tanh(swing),bounce};
-  }
-  function member(name,kind,voice,side,decay){
+  function member(name,kind,voice,side){
     const el=document.createElement('button');
     el.type='button';el.className='musician';
     label(el,'Greet '+name);
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=360;canvas.setAttribute('aria-hidden','true');
-    el.append(canvas);stage.querySelector('.'+side).append(el);
+    const light=document.createElement('span');
+    light.className='stage-light';light.setAttribute('aria-hidden','true');
+    el.dataset.kind=kind;
+    el.append(light,canvas);stage.querySelector('.'+side).append(el);
     const ctx=canvas.getContext('2d');
     if(!ctx)return;
-    const part={el,ctx,kind,voice,decay,phase:group.length,hello:-Infinity};
+    const part={el,ctx,kind,voice,light,phase:group.length,hello:-Infinity};
     group.push(part);
     el.onclick=()=>{
       const start=performance.now();
       part.hello=start;
       if(playing&&!reduce.matches){
-        const t=audio.currentTime, notes=score.tracks.keys;
-        const next=notes[after(notes,t+.12)]?.[0];
+        const t=audio.currentTime,next=piano.nextNote(t+.22);
         if(next!=null)soloist={phase:part.phase,start:t,answer:next};
       }
-      animate(el,[{transform:'none'},{transform:'translateY(3px) scale(1.07,.89)',offset:.14},
-        {transform:'translateY(-10px) rotate(-6deg)',offset:.48},{transform:'none'}],
-        {duration:480,easing:'ease-in-out'});
+      animate(el,[{transform:'none'},{transform:'translateY(1px) scale(1.025,.97)',offset:.14},
+        {transform:'translateY(-5px) rotate(-4deg)',offset:.48},{transform:'none'}],
+        {duration:740,easing:'ease-in-out'});
       draw();
     };
   }
   if(cast.paint){
-    member('the little orange on piano','orange','keys','west',.115);
-    member('the sunset cloud on bass','cloud','bass','west',.205);
-    member('Tide keeping time','tide','accents','east',.105);
-    member('Moon on melody','moon','melody','east',.16);
+    member('the little orange on piano','orange','keys','west');
+    member('the sunset cloud on bass','cloud','bass','west');
+    member('Tide keeping time','tide','accents','east');
+    member('Moon on melody','moon','melody','east');
   }else find('.messenger').hidden=true;
   function assemble(host){
     for(const {el,kind,phase} of group){
@@ -343,17 +361,24 @@ function concert(score){
       const dy=travel?home.top+home.height/2-y:42;
       const frames=[];
       for(let i=0;i<=36;i++){
-        const t=i/36, back=(1-t)**2, bounce=absBounce(t), size=.75+.25*(1-back);
+        const t=i/36, back=(1-t)**2, bounce=sin(PI*t)*24, size=.75+.25*(1-back);
         frames.push({opacity:clamp(t*6),transform:
           'translate('+(dx*back)+'px,'+(dy*back-bounce)+'px) rotate('+(sign*back*20)+'deg) scale('+size+')'});
       }
       animate(el,frames,{duration:850+phase*65,delay:phase*77,fill:'backwards'});
     }
-    function absBounce(t){return Math.abs(sin(t*PI*2))*(1-t)*38}
   }
   // Instruments live in the same 120-unit drawing space as each face.
-  function accessories(g,voice,hit,swing,ready,attack){
+  function accessories(g,voice,pose,cue){
     g.save();
+    // The instruments share the character's pivot and follow the same arc.
+    if(pose){
+      g.translate(60,100-pose.lift);
+      g.rotate(pose.lean);
+      g.scale(1-pose.flex*.71,1+pose.flex);
+      g.translate(-60,-100);
+    }
+    const {light=0,rise=0,swing=0,pitch=60,chord}=cue??{};
     const ink='#272a46', bright='#fbfaff', gold='#ffbc55';
     g.lineCap='round';g.lineJoin='round';
     const line=(points,color,width)=>{
@@ -371,8 +396,8 @@ function concert(score){
     };
     if(voice==='keys'||voice==='host'){
       // A padded band sits behind the leaf. Two ivory pads stay clear of the eyes.
-      const tilt=voice==='host' ? .075 : swing*(.042+ready*.055);
-      g.save();g.translate(60,100-4*hit);g.rotate(tilt);g.scale(1+.075*hit,1-.114*hit);g.translate(-60,-100);
+      g.save();
+      if(voice==='host'){g.translate(60,100);g.rotate(.075);g.translate(-60,-100)}
       g.beginPath();g.moveTo(13,60);g.bezierCurveTo(11,30,29,14,54,15);
       g.moveTo(76,17);g.bezierCurveTo(98,23,107,39,107,60);
       g.strokeStyle=ink;g.lineWidth=6;g.stroke();
@@ -382,46 +407,51 @@ function concert(score){
       }
       g.restore();
       if(voice==='keys'){
-        g.translate(61,98+hit*2);
+        g.translate(61,98+rise);
         box(-36,-9,72,24,6,ink);box(-35,-10,70,20,5,'#494e6e');
-        const pressed=attack?.chord.map(n=>n%12)??[];
-        [0,2,4,5,7,9,11].forEach((pitch,n)=>box(-32+n*9.3,-5,8.5,13,1.6,pressed.includes(pitch)?gold:bright));
-        for(const [n,pitch] of [[1,1],[2,3],[4,6],[5,8],[6,10]])
-          box(-35+n*9.3,-6,5,8,1.2,pressed.includes(pitch)?gold:ink);
+        const key=(note,x,y,w,h,r,color)=>{
+          box(x,y,w,h,r,color);
+          if(chord?.[note]){
+            g.globalAlpha=clamp(chord[note]*1.45);
+            box(x,y,w,h,r,gold);
+            g.globalAlpha=1;
+          }
+        };
+        [0,2,4,5,7,9,11].forEach((note,n)=>key(note,-32+n*9.3,-5,8.5,13,1.6,bright));
+        for(const [n,note] of [[1,1],[2,3],[4,6],[5,8],[6,10]])
+          key(note,-35+n*9.3,-6,5,8,1.2,ink);
       }
     }else if(voice==='bass'){
-      g.translate(59,95-hit*3);g.rotate(-.49+swing*.04-hit*.09);
+      g.translate(59,95-rise);g.rotate(-.49+swing*.03-rise*.055);
       // Upright neck, curved body and a string displaced by the pluck.
       box(-11,-5,71,11,4,ink);box(48,-8,18,17,6,'#a96047');
       for(const x of [53,61])for(const y of [-8,8])ellipse(x,y,2.7,3.4,gold);
       ellipse(-23,0,19,16,'#883957');ellipse(-8,0,13,14,'#883957');
       ellipse(-23,-2,18,15,'#ff8a4f');ellipse(-8,-2,12,13,'#ff9b55');
       ellipse(-15,-1,7,7,ink);box(-30,-8,4,14,2,'#723954');
-      for(const y of [-2,2])line([[-27,y],[-14,y+hit*3],[60,y]],'#ffdd9e',1.35);
-      if(hit>.13)ellipse(46-clamp((attack.note-29)/22)*34,-1,3,3,'#fff0b0');
+      for(const y of [-2,2])line([[-27,y],[-14,y+light*2],[60,y]],'#ffdd9e',1.35);
+      g.globalAlpha=light;
+      ellipse(46-clamp((pitch-29)/22)*34,-1,3,3,'#fff0b0');
+      g.globalAlpha=1;
       line([[-36,0],[-34,-5],[-31,-7]],'#fff3cf',2.4);
     }else if(voice==='accents'){
-      // A splash blooms on the stronger attacks and fades with the sound.
-      g.translate(57,100);
-      const swell=attack?.bounce??0;
-      g.globalAlpha=clamp(swell*1.1);
-      g.beginPath();g.ellipse(0,0,24+27*swell,3+4*swell,0,0,2*PI);
-      g.strokeStyle='#39cacc';g.lineWidth=2.4;g.stroke();
-      for(const side of [-1,1]){
-        ellipse(side*(32+11*swell),-3-24*swell,3,4.5,'#2abed2');
-        ellipse(side*(38+15*swell),-12*swell,2,2.5,gold);
-      }
+      // A quiet reflection opens at the waterline, under the moving crest.
+      g.translate(57,102+pose.lift);
+      g.rotate(-pose.lean);
+      g.globalAlpha=.22+light*.5;
+      g.beginPath();g.ellipse(0,0,33+15*rise,3+2*rise,0,0,2*PI);
+      g.strokeStyle='#39cacc';g.lineWidth=2.1;g.stroke();
     }else{
       // Two flecks of moonlight become a beamed eighth note.
-      const high=attack?clamp((attack.note-58)/26):0;
-      g.translate(71+5*swing,31-hit*(4+high*12));
+      const high=clamp((pitch-58)/26);
+      g.translate(71+4*swing,26-rise*(4+high*6));
       g.rotate(-.09+swing*.09);
       const note=document.documentElement.dataset.theme==='dark'?'#fff1d2':ink;
       line([[0,0],[0,-18],[20,-21],[20,-3]],note,4.2);
       line([[1,-15],[19,-18]],note,2.4);
       ellipse(-4,0,6.5,5,note);ellipse(16,-3,6.5,5,note);
-      if(hit>.1){
-        g.globalAlpha=hit;
+      if(light>0){
+        g.globalAlpha=light;
         line([[33,-11],[33,1]],gold,2.5);line([[28,-5],[38,-5]],gold,2.5);
       }
     }
@@ -430,42 +460,46 @@ function concert(score){
   function draw(){
     if(frame)cancelAnimationFrame(frame);
     frame=0;
-    if(stage.hidden||pausePage())return;
+    if(stage.hidden||pausePage()||(!audio.paused&&(scrubbing||hold)))return;
     const t=audio.currentTime, now=performance.now(), motion=!reduce.matches&&playing;
-    if(soloist&&(!motion||t<soloist.start||t-soloist.answer>.65))soloist=null;
-    for(const {ctx,kind,phase,hello,voice,decay} of group){
-      const attack=motion?envelope(voice,t,decay):null;
-      const hit=clamp((attack?.peak??0)*1.68);
-      levels[phase].style.height=(2+hit*10)+'px';
+    const blend=motion?clamp((now-blendStart)/420):1;
+    const mix=blend*blend*(3-2*blend);
+    if(soloist&&(!motion||t<soloist.start||t-soloist.answer>.84))soloist=null;
+    for(const member of group){
+      const {ctx,kind,phase,hello,voice,light}=member;
+      const cue=motion?piano.sample(t,voice,phase):null;
+      levels[phase].style.transform='scaleY('+(.2+(cue?.light??0))+')';
       if(!stageVisible)continue;
-      const ready=attack?.bounce??0, swing=attack?.swing??0;
-      const wink=reduce.matches?0:clamp(1-(now-hello)/680);
-      const towards=phase%2===0?1:-1;
-      const pose={
-        gx:towards*(.28+swing*.36),gy:.13+hit*(phase===3?-.5:.48),joy:.86,
-        lean:swing*(.06+ready*.08)+(phase===1 ? -.09 : phase===2 ? .06 : 0)*hit,
-        flex:.05*ready-hit*.15,lift:ready*[6,4,10,7][phase]-hit*2,
-        accent:ready*.21+hit*.68,shut:!playing?1:phase===2?clamp((hit-.7)*3):0,
-        wink:clamp(wink*2)
-      };
+      const pose=cue?.pose??{gx:phase%2===0 ? .24 : -.24,gy:.09,joy:.86,
+        lean:0,flex:0,lift:0,accent:0,shut:playing?0:1};
+      if(mix<1&&member.from){
+        const from=member.from;
+        for(const key of ['gx','gy','lean','flex','lift','accent','shut'])
+          pose[key]=from.pose[key]+(pose[key]-from.pose[key])*mix;
+        for(const key of ['swing','rise','glow','light'])
+          cue[key]=from[key]+(cue[key]-from[key])*mix;
+      }
+      light.style.opacity=(cue?.glow??0).toFixed(3);
+      member.last=cue??{pose,swing:0,rise:0,glow:0,light:0};
+      pose.wink=reduce.matches?0:clamp(1-(now-hello)/680);
       if(soloist&&phase!==soloist.phase){
         const side=Math.sign(soloist.phase-phase);
-        const turn=clamp((t-soloist.start)/.18)*clamp(1-(t-soloist.answer)/.6);
-        const echo=sin(PI*clamp((t-soloist.answer)/.42));
+        const turn=clamp((t-soloist.start)/.33)*clamp(1-(t-soloist.answer)/.8);
+        const echo=sin(PI*clamp((t-soloist.answer)/.78))**2;
         pose.gx+=(side*.97-pose.gx)*turn;
         pose.gy-=.42*turn;
-        pose.lean+=side*.11*turn;
-        pose.lift+=echo*(Math.floor(phase/2)===Math.floor(soloist.phase/2)?10:4);
-        pose.accent+=echo*.42;
+        pose.lean+=side*.06*turn;
+        pose.lift+=echo*(Math.floor(phase/2)===Math.floor(soloist.phase/2)?4:2);
+        pose.accent+=echo*.18;
       }
       cast.paint(ctx,kind,pose);
-      accessories(ctx,voice,hit,swing,ready,attack);
+      accessories(ctx,voice,pose,cue);
     }
     if(motion)frame=requestAnimationFrame(step);
   }
   function step(ts){
     frame=0;
-    if(ts-lastDraw>=31){lastDraw=ts;draw()}
+    if(ts-lastDraw>=(stageVisible?14:49)){lastDraw=ts;draw()}
     else frame=requestAnimationFrame(step);
   }
   function visibility(){

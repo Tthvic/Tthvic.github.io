@@ -1,6 +1,7 @@
 // Run after node scripts/offline.mjs. No decoder, browser or network required.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const read = (path, encoding) => readFileSync(new URL('../'+path,import.meta.url),encoding);
@@ -64,6 +65,27 @@ for(const name of ['keys','bass','accents','melody']){
 const attacks=[.428,.888,1.348,1.801,2.26,14.683,32.579,98.501,128.685,196.798,274.167,276.693];
 for(const at of attacks){
   assert.ok(score.tracks.keys.some(([time])=>Math.abs(time-at)<=.035),'Missing piano attack near '+at+'s');
+}
+// Check motion over the whole performance, including dense runs and the coda.
+const motion=runInNewContext('('+read('src/music-motion.js','utf8')+')')(score);
+const fps=60;
+for(const [phase,voice] of ['keys','bass','accents','melody'].entries()){
+  const frame=t=>motion.sample(t,voice,phase);
+  const target=frame(98.501);
+  let prev=frame(0),crossings=0,peak=0;
+  assert.equal(prev.glow,0);
+  for(let n=1;n<=Math.floor(score.duration*fps);n++){
+    const curr=frame(n/fps);
+    assert.ok(Math.abs(curr.pose.lean-prev.pose.lean)<.006,'Sudden tilt in '+voice);
+    assert.ok(Math.abs(curr.pose.lift-prev.pose.lift)<.25,'Sudden lift in '+voice);
+    assert.ok(Math.abs(curr.glow-prev.glow)<.06,'Flashing light in '+voice);
+    if((prev.pose.lean<0)!==(curr.pose.lean<0))crossings++;
+    peak=Math.max(peak,curr.glow);
+    prev=curr;
+  }
+  assert.ok(crossings>145&&crossings<180,'Expected a slow sway in '+voice);
+  assert.ok(peak>.65&&prev.glow===0&&prev.pose.lift===0,'Check resting pose and lights in '+voice);
+  assert.deepEqual(frame(98.501),target,'Motion depends on previous playback position');
 }
 const web=read('dist/index.html','utf8'), offline=read('offline/index.html','utf8');
 assert.ok(read('dist/'+path).equals(audio),'Built audio differs from the original');
