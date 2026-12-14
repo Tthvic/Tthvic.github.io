@@ -23,8 +23,8 @@
     button.setAttribute('aria-pressed','true');
     const topic=button.dataset.topic;
     for(const p of papers)p.hidden=!!topic&&!p.dataset.topic.split('|').includes(topic);
-    const visible=papers.filter(p=>!p.hidden);
     if(animate&&!reduce.matches) {
+      const visible=document.querySelectorAll('.papers .paper:not([hidden])');
       visible.forEach((p,i)=>{
         if(p.getBoundingClientRect().top>innerHeight+100)return;
         p.animate([{opacity:.28,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
@@ -84,8 +84,17 @@
   const owner=new URL(total.href).pathname.split('/')[1].toLowerCase();
   const key='stars:v1:'+owner, interval=10*60*1000;
   const links=[...document.querySelectorAll('.stars[data-repo]')];
+  const list=document.querySelector('.papers');
   const number=n=>n.toLocaleString('en-US');
   let next=0, busy=false;
+  function rankPapers(){
+    // Move existing rows, including filtered-out ones, without resetting the active topic.
+    const rows=[...list.children].sort(({dataset:a},{dataset:b})=>
+      b.citations-a.citations || b.stars-a.stars || a.tieOrder-b.tieOrder);
+    rows.forEach((row,i)=>{
+      if(list.children[i]!==row)list.insertBefore(row,list.children[i]);
+    });
+  }
   function render({repos,at}){
     if(!repos||!Number.isFinite(at)||at<Date.parse(total.dataset.checked+'T00:00:00+08:00')||at>Date.now()+60000)return;
     const values=Object.values(repos);
@@ -97,11 +106,13 @@
       if(!link.dataset.repo.startsWith(owner+'/'))continue;
       const n=repos[link.dataset.repo];
       link.hidden=!Number.isInteger(n);
+      link.closest('.paper').dataset.stars=link.hidden?0:n;
       if(link.hidden)continue;
       link.querySelector('span').textContent=number(n);
       link.title='GitHub stars · Checked '+stamp;
       link.setAttribute('aria-label',number(n)+' GitHub stars for '+link.dataset.repo);
     }
+    rankPapers();
     next=at+interval;
   }
   async function refresh(){

@@ -108,16 +108,17 @@
     settle(limit({x:(layout.cx-x)*(k-1), y:(layout.cy-y)*(k-1),k}));
   }
 
-  const allPads=allFigures.map(figure=>{
+  const padFor=new Map();
+  for(const figure of allFigures){
     const pad=document.createElement('button');
     const thumb=figure.querySelector('img').cloneNode();
     thumb.removeAttribute('width');thumb.removeAttribute('height');thumb.alt='';
     pad.type='button';
     pad.setAttribute('aria-label','View '+figure.closest('article').querySelector('h3').textContent);
-    pad.append(thumb);dock.append(pad);
+    pad.append(thumb);
     pad.onclick=()=>{const n=figures.indexOf(figure);if(n>=0)moveTo(n,Math.sign(n-targetIndex()))};
-    return pad;
-  });
+    padFor.set(figure,pad);
+  }
   function select(i) {
     index=i;
     const link=source(i), paper=link.closest('article'), small=link.querySelector('img');
@@ -233,18 +234,14 @@
   function step(dir) {
     if(index>=0 && figures.length>1)moveTo(wrap(targetIndex()+dir),dir);
   }
-  function openAt(i) {
+  function openAt(chosen) {
     if(view.open) return;
-    const chosen=allFigures[i];
-    figures=allFigures.filter(f=>!f.closest('article').hidden);
-    pads=allPads.filter((pad,k)=>{
-      pad.hidden=!figures.includes(allFigures[k]);
-      return !pad.hidden;
-    });
-    if(i>=0) {
-      i=figures.indexOf(chosen);
-      if(i<0)return;
-    }
+    // Snapshot the current topic and ranking for this browsing session.
+    figures=[...document.querySelectorAll('.paper:not([hidden]) a.figure')];
+    const i=chosen===portrait?-1:figures.indexOf(chosen);
+    if(i<0 && chosen!==portrait)return;
+    pads=figures.map(figure=>padFor.get(figure));
+    dock.replaceChildren(...pads);
     origin=source(i);
     root.style.setProperty('--viewer-gutter',(innerWidth-root.clientWidth)+'px');
     view.showModal();
@@ -284,12 +281,12 @@
     }
     animation.finished.then(finish,finish);
   }
-  [portrait,...allFigures].forEach((link,i)=>{
+  [portrait,...allFigures].forEach(link=>{
     if(!link)return;
     link.setAttribute('aria-haspopup','dialog');
     link.addEventListener('click',event=>{
       if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-      event.preventDefault();openAt(i-1);
+      event.preventDefault();openAt(link);
     });
   });
   find('.prev').onclick=()=>step(-1);

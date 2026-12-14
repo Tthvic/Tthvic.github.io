@@ -60,11 +60,23 @@ export async function build({ requireImages = false } = {}) {
     if (!paper.title || !Number.isInteger(paper.year) || !paper.authors?.length) throw new Error(`Incomplete publication: ${paper.id}`);
     if (!paper.authors.some(author => profile.authorNames.includes(author.name))) throw new Error(`Your name is missing from ${paper.id}.`);
     externalUrl(paper.paper);
-    if (paper.code) externalUrl(paper.code);
+    if (paper.code) {
+      externalUrl(paper.code);
+      const url = new URL(paper.code);
+      const [owner, name] = url.pathname.split('/').filter(Boolean);
+      if (url.hostname === 'github.com' && owner && name) {
+        paper.github = { owner, name, repo: (owner + '/' + name).toLowerCase() };
+      }
+    }
+    paper.citations = scholar.papers[paper.id]?.count ?? 0;
+    paper.stars = paper.github && stars.repos[paper.github.repo];
     paper.hasImage = paper.image ? await exists(localAsset(paper.image)) : false;
     if (requireImages && !paper.hasImage) throw new Error(`Missing publication image: ${paper.id}`);
   }
+  // Preserve the editorial order for ties, even after a live GitHub refresh.
   publications.sort((a, b) => b.year - a.year || (a.order ?? 999) - (b.order ?? 999) || a.title.localeCompare(b.title));
+  publications.forEach((paper, i) => { paper.tieOrder = i; });
+  publications.sort((a, b) => b.citations - a.citations || (b.stars ?? 0) - (a.stars ?? 0));
   const updatedDates = [profile.updatedAt, ...news.map(item => item.updatedAt), ...publications.map(paper => paper.updatedAt)].filter(Boolean);
   for (const date of updatedDates) if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new Error(`Invalid updatedAt: ${date}`);
   const updated = updatedDates.sort().at(-1);
@@ -99,16 +111,10 @@ export async function build({ requireImages = false } = {}) {
     if(citation) {
       parts.push(`<a class="metric citations" href="${externalUrl(citation.url)}"${newTab} title="Google Scholar · Checked ${escapeHtml(scholar.checked)}" aria-label="Cited by ${citation.count} on Google Scholar for ${escapeHtml(paper.title)}">${icon('quotes')}<span>${format(citation.count)}</span></a>`);
     }
-    if(paper.code){
-      const url=new URL(paper.code);
-      const github=url.hostname==='github.com';
-
-      if(github) {
-        const [owner,name]=url.pathname.split('/').filter(Boolean);
-        const repo=(owner+'/'+name).toLowerCase();
-        const count=stars.repos[repo];
-        if(owner && name) parts.push(`<a class="metric stars" data-repo="${escapeHtml(repo)}" href="${externalUrl('https://github.com/'+owner+'/'+name+'/stargazers')}"${newTab} title="GitHub stars · Checked ${escapeHtml(stars.checked)}" aria-label="GitHub stars for ${escapeHtml(name)}"${Number.isInteger(count)?'':' hidden'}>${icon('star')}<span>${Number.isInteger(count)?format(count):''}</span></a>`);
-      }
+    if(paper.github){
+      const {owner,name,repo}=paper.github;
+      const count=paper.stars;
+      parts.push(`<a class="metric stars" data-repo="${escapeHtml(repo)}" href="${externalUrl('https://github.com/'+owner+'/'+name+'/stargazers')}"${newTab} title="GitHub stars · Checked ${escapeHtml(stars.checked)}" aria-label="GitHub stars for ${escapeHtml(name)}"${Number.isInteger(count)?'':' hidden'}>${icon('star')}<span>${Number.isInteger(count)?format(count):''}</span></a>`);
     }
     return parts.length?'<div class="indicators">'+parts.join('')+'</div>':'';
   }
@@ -121,7 +127,7 @@ export async function build({ requireImages = false } = {}) {
           <img src="assets/${escapeHtml(paper.image)}" alt="${escapeHtml(paper.imageAlt || paper.title)}"${size} loading="lazy" decoding="async">
           ${icon('zoom')}
         </a>` : '';
-    return `<article class="paper${paper.hasImage ? '' : ' text-only'}" id="${escapeHtml(paper.id)}" data-topic="${escapeHtml(paper.topic)}">
+    return `<article class="paper${paper.hasImage ? '' : ' text-only'}" id="${escapeHtml(paper.id)}" data-topic="${escapeHtml(paper.topic)}" data-citations="${paper.citations}" data-stars="${paper.stars ?? 0}" data-tie-order="${paper.tieOrder}">
       <div class="paper-aside">${figure}${metricsFor(paper)}</div>
       <div class="paper-copy">
         <h3>${outLink(paper.paper, paper.title)} <span class="venue">${escapeHtml(paper.venue)}</span></h3>

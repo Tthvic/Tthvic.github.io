@@ -72,6 +72,11 @@ for(const id of news.flatMap(row=>row.papers??[]))has(markup,'href="#'+id+'"');
 const articles=[...markup.matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/g)].filter(([,a])=>attr(a,'class').split(' ').includes('paper'));
 assert.equal(articles.length,papers.length);
 const tags=p=>p.topic.split('|').filter(Boolean);
+const citations=p=>scholar.papers[p.id]?.count??0;
+const repoStars=p=>stars.repos[p.code?.match(/^https?:\/\/github\.com\/([^/]+\/[^/?#]+)/i)?.[1].toLowerCase()]??0;
+const ranked=[...papers].sort((a,b)=>citations(b)-citations(a)||repoStars(b)-repoStars(a)
+  ||b.year-a.year||(a.order??999)-(b.order??999)||a.title.localeCompare(b.title));
+assert.deepEqual(articles.map(([,a])=>attr(a,'id')),ranked.map(p=>p.id),'Publication order');
 for(const [id,topic] of Object.entries({'gs-mark':'AI Security',drgw:'AI Security','model-lineage':'AI Security','hologram-streaming':'Multimedia'})){
   assert.ok(papers.some(p=>p.id===id && tags(p).includes(topic)),id+' must be in '+topic);
 }
@@ -81,6 +86,8 @@ for(const p of papers){
   assert.ok(article && p.topic?.trim(),'Missing paper or topic for '+p.id);
   const [,attrs,block]=article;
   assert.equal(attr(attrs,'data-topic'),p.topic);
+  assert.equal(attr(attrs,'data-citations'),String(citations(p)));
+  assert.equal(attr(attrs,'data-stars'),String(repoStars(p)));
   has(plain(block),p.title);
   has(plain(block),p.venue);
   has(block,'src="assets/'+p.image+'"');
@@ -112,7 +119,7 @@ for(const p of papers){
 }
 
 // Exercise the actual topic buttons in a minimal offline DOM, including All.
-const rows=articles.map(([,a])=>({dataset:{topic:attr(a,'data-topic')},querySelector:()=>true}));
+const rows=articles.map(([,a])=>({id:attr(a,'id'),dataset:{topic:attr(a,'data-topic')}}));
 const buttons=[], noop=()=>{};
 const topics={addEventListener:noop,append(el){if(el.tag==='button')buttons.push(el)}};
 const strip={querySelector:()=>topics,scrollTo:noop};
@@ -131,5 +138,33 @@ for(const b of [...buttons.slice(1),buttons[0]]){
   assert.equal(b.label,topic||'All');
   assert.equal(b.count,papers.filter(p=>!topic||tags(p).includes(topic)).length);
   assert.ok(rows.every(p=>p.hidden===!!(topic&&!tags(p.dataset).includes(topic))),b.label);
+  assert.deepEqual(rows.filter(p=>!p.hidden).map(p=>p.id),ranked.filter(p=>!topic||tags(p).includes(topic)).map(p=>p.id));
 }
+
+// Synthetic ties: cached stars, then a live refresh while a topic is selected.
+const children=[['a',8,0],['b',5,1],['c',5,2],['d',5,3],['e',1,4]].map(([id,citations,tieOrder])=>
+  ({id,dataset:{topic:id==='b'?'Other':'Test',citations,stars:0,tieOrder}}));
+const list={children,insertBefore(row,before){
+  children.splice(children.indexOf(row),1);
+  children.splice(children.indexOf(before),0,row);
+}};
+const starLinks=children.slice(1).map(row=>({dataset:{repo:'owner/'+row.id},closest:()=>row,querySelector:()=>({}),setAttribute:noop}));
+const total={href:'https://github.com/owner',dataset:{checked:'2020-01-01'},querySelector:()=>({})};
+const online={...document,querySelector:s=>({'.papers':list,'.star-total':total,'.topic-strip':strip})[s],
+  querySelectorAll:s=>s==='.stars[data-repo]'?starLinks:children};
+const cache={at:Date.now()-3600000,repos:{'owner/c':2,'owner/d':10,'owner/e':100}};
+const fresh=[['b',12],['c',4],['d',4],['e',100]].map(([id,stargazers_count])=>
+  ({full_name:'Owner/'+id,stargazers_count,fork:false,private:false}));
+const fetch=async()=>({ok:true,json:async()=>fresh,headers:{get:()=>null}});
+buttons.length=0;
+runInNewContext(filter,{document:online,window:{fetch,addEventListener:noop},matchMedia:()=>({matches:true}),
+  location:{protocol:'https:'},localStorage:{getItem:()=>JSON.stringify(cache),setItem:noop},URL,fetch,AbortSignal,setInterval:noop});
+const visible=()=>children.filter(row=>!row.hidden).map(row=>row.id).join('');
+assert.equal(visible(),'adcbe');
+buttons.find(b=>b.label==='Test').onclick();
+assert.equal(visible(),'adce');
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(visible(),'acde');
+buttons[0].onclick();
+assert.equal(visible(),'abcde');
 console.log('Website checks passed. '+articles.length+' papers, '+(buttons.length-1)+' topics, '+assets.size+' inline assets, '+unavailable+' unavailable star counts hidden.');
