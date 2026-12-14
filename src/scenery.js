@@ -222,7 +222,8 @@
   }
 
   const now=()=>performance.now();
-  const blocked=()=>reduced.matches||document.hidden||!!$('dialog[open]');
+  let inConcert=false;
+  const blocked=()=>inConcert||reduced.matches||document.hidden||!!$('dialog[open]');
   const available=p=>p.visible&&!p.borrowed;
   const sample=list=>list[Math.floor(random()*list.length)];
   let frame=0,timer=0,lastTime=0,lastScroll=-Infinity,restUntil=0,last,ball,pointer;
@@ -835,6 +836,19 @@
     };
   });
   function sync(){settle();plan(true)}
+  // The music director borrows the same drawings and returns the four residents
+  // to their document anchors when the song ends, even after a layout change.
+  window.addEventListener('concert:cast',({detail})=>{
+    detail.paint=(ctx,kind,pose)=>paint({ctx,kind,state:{
+      gx:0,gy:0,shut:0,lean:0,lift:0,flex:0,accent:0,alert:0,joy:0,wink:0,roll:0,...pose
+    }});
+    detail.gather=active=>{
+      if(inConcert===active)return;
+      inConcert=active;
+      layer.inert=active;
+      sync();
+    };
+  });
   if('IntersectionObserver' in window){
     const observer=new IntersectionObserver(entries=>{
       for(const entry of entries){

@@ -24,7 +24,7 @@ let restored = offline.replace(/<style>\/\*[\s\S]*?\*\/\r?\n/,'<style>');
 for (const path of assets) {
   const data = read('dist/'+path,'base64');
   assert.ok(data && data===read(path,'base64'),'Invalid built asset '+path);
-  const type = {jpg:'image/jpeg',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp'}[path.split('.').pop()];
+  const type = {jpg:'image/jpeg',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',mp3:'audio/mpeg'}[path.split('.').pop()];
   const uri='data:'+type+';base64,'+data;
   assert.ok(type && restored.includes(uri),'Missing embedded asset '+path);
   restored=restored.replaceAll(uri,path);

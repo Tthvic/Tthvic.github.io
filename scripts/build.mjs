@@ -49,6 +49,9 @@ export async function build({ requireImages = false } = {}) {
   const modules = await Promise.all(['optics.js','lake-effect.js','landscapes.js','identity.js','papers.js','celebrate.js','controls.css','celebrate.css']
     .map(file=>readFile(resolve(projectRoot,'src',file),'utf8')));
   const controlsCss=modules.splice(-2).join('\n');
+  const [music, musicCss, concert, score] = await Promise.all(
+    ['music.html','music.css','music.js','score.json'].map(file=>readFile(resolve(projectRoot,'src',file),'utf8')));
+  if (!await exists(localAsset('after-the-rain.mp3'))) throw new Error('Missing music track');
   if (!profile.name || !profile.email || !Array.isArray(profile.bio)) throw new Error('Incomplete profile.');
   if (!await exists(localAsset(profile.avatar))) throw new Error('Missing profile avatar.');
   if (profile.affiliationLogo && !await exists(localAsset(profile.affiliationLogo))) throw new Error('Missing affiliation logo.');
@@ -189,7 +192,8 @@ export async function build({ requireImages = false } = {}) {
       BIO: bio, EMAIL: escapeHtml(profile.email), SCHOLAR: externalUrl(profile.scholar), GITHUB: externalUrl(profile.github),
       SCHOLAR_ICON:icon('scholar'), METRICS:metrics, NOTES:legend(publications), PAPERS:publications.map(paperMarkup).join(''),
       UPDATED_ISO:updated, UPDATED_LABEL:updatedLabel,
-      STYLES: [styles,extraStyles,viewerCss,controlsCss].join('\n'), BEHAVIOR:[behavior,viewerJs,...modules].join('\n'), SCENERY:scenery, EXTRAS:renderExtras(additional), VIEWER:viewerMarkup
+      MUSIC:music, CONCERT:`(${concert.trim()})(${JSON.stringify(JSON.parse(score)).replaceAll('<','\\u003c')});`,
+      STYLES: [styles,extraStyles,viewerCss,controlsCss,musicCss].join('\n'), BEHAVIOR:[behavior,viewerJs,...modules].join('\n'), SCENERY:scenery, EXTRAS:renderExtras(additional), VIEWER:viewerMarkup
     };
     const page = news.length ? template : template.replace(/<a href="#news">News<\/a>/, '').replace(/<section class="updates wrap"[\s\S]*?<\/section>/, '');
     return page.replace(/\{\{([A-Z_]+)\}\}/g, (_,key)=>{

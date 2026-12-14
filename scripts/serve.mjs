@@ -13,7 +13,7 @@ async function build(){
 
 await build();
 const clients = new Set();
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.mp3':'audio/mpeg' };
 const refreshScript = '<script>const previewUpdates = new EventSource("/__preview_events"); previewUpdates.onmessage = () => location.reload();</script>';
 const server = createServer(async (request, response) => {
   if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405); response.end(); return; }
@@ -30,6 +30,21 @@ const server = createServer(async (request, response) => {
     if ((await stat(path)).isDirectory()) path = resolve(path, 'index.html');
     let content = await readFile(path);
     const type = types[extname(path)] || 'application/octet-stream';
+    // Safari probes media with a short range request before playback.
+    if (type==='audio/mpeg') {
+      response.setHeader('Accept-Ranges','bytes');
+      const range=/^bytes=(\d+)-(\d*)$/.exec(request.headers.range??'');
+      if(range){
+        const start=Number(range[1]), end=Math.min(content.length-1,Number(range[2]||Infinity));
+        if(start>end){
+          response.writeHead(416,{'Content-Range':'bytes */'+content.length}); response.end(); return;
+        }
+        const headers={'Content-Type':type,'Content-Length':end-start+1,'Content-Range':`bytes ${start}-${end}/${content.length}`};
+        response.writeHead(206,headers);
+        response.end(request.method==='HEAD'?undefined:content.subarray(start,end+1)); return;
+      }
+      response.setHeader('Content-Length',content.length);
+    }
     if (type.startsWith('text/html')) content = Buffer.from(content.toString().replace('</body>', refreshScript + '</body>'));
     response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
     response.end(request.method === 'HEAD' ? undefined : content);

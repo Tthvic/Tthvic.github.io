@@ -1,0 +1,43 @@
+  <aside class="concert" aria-label="Music" hidden>
+    <audio preload="none" data-src="assets/after-the-rain.mp3"></audio>
+    <div class="music-glass floating">
+      <div class="overture" role="group" aria-label="Music invitation">
+        <canvas class="messenger" width="360" height="360" aria-hidden="true"></canvas>
+        <div class="invitation"><strong>A song while you read?</strong><span>After the Rain · 2:08</span></div>
+        <button class="accept" type="button" aria-label="Play After the Rain"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3Q3 .8 5 2l8 5q1.6 1 0 2l-8 5Q3 15.2 3 13Z"/></svg>Play</button>
+      </div>
+      <div class="now-playing" hidden>
+        <button class="song-cover" type="button" aria-expanded="true" aria-label="Minimize player">
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <defs>
+              <linearGradient id="rain-sky" x2="0" y2="1">
+                <stop stop-color="#363593"/><stop offset=".28" stop-color="#9c8fd9"/><stop offset=".53" stop-color="#ffbe9c"/>
+                <stop offset=".58" stop-color="#f5917e"/><stop offset=".7" stop-color="#b283ae"/><stop offset="1" stop-color="#252555"/>
+              </linearGradient>
+              <radialGradient id="rain-halo"><stop stop-color="#fff2ae"/><stop offset="1" stop-color="#ffc48f" stop-opacity="0"/></radialGradient>
+            </defs>
+            <path fill="url(#rain-sky)" d="M0 0h80v80H0z"/>
+            <circle cx="50" cy="36" r="29" fill="url(#rain-halo)"/><circle cx="50" cy="36" r="10" fill="#fff2c6"/>
+            <path fill="#625ca7" opacity=".7" d="M0 21Q17 27 34 39L55 45H0ZM80 30L52 44H80Z"/>
+            <path fill="#303268" d="M0 30q15 2 26 11l15 4H0ZM80 36L63 42l-9 3H80Z"/>
+            <path stroke="#ffe7ab" stroke-linecap="round" stroke-width="1.4" d="M41 46h18m-13 3h7m-12 3h11m-3 4h7m-12 4h6m-4 5h3"/>
+            <path fill="#1b2151" d="M0 49q12 1 34 12L0 58ZM80 53q-10 3-14 6l14-1ZM0 69q29 6 45 1l35-8v18H0Z"/>
+            <path d="M19 15l8 1M23 11l-1 9" stroke="#fff" stroke-linecap="round" stroke-width="1.6"/>
+          </svg>
+          <span class="levels" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </button>
+        <div class="track" hidden>
+          <div class="track-name"><strong>After the Rain</strong><time>0:00</time></div>
+          <input type="range" min="0" max="128" value="0" step="0.1" aria-label="Seek in After the Rain">
+        </div>
+        <button class="transport" type="button" aria-label="Pause music">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause-icon" d="M4 4Q4 3 5 3H8Q9 3 9 4V16Q9 17 8 17H5Q4 17 4 16ZM12 4Q12 3 13 3H16Q17 3 17 4V16Q17 17 16 17H13Q12 17 12 16Z"/><path class="play-icon" d="M5 4Q5 1.5 7.4 3l10 5.8q2 1.2 0 2.4L7.4 17Q5 18.5 5 16Z"/></svg>
+        </button>
+      </div>
+      <button class="music-close" type="button" aria-label="Not now" title="Not now"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
+    </div>
+    <div class="ensemble" hidden>
+      <div class="duet west"></div><div class="duet east"></div>
+    </div>
+  </aside>
+  <div class="music-announcement" role="status" aria-live="polite"></div>

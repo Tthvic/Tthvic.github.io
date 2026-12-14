@@ -10,7 +10,7 @@ for (const page of ['index.html','publications/index.html']) {
   const paths=new Set([...text.matchAll(/(?:href="|src="|url\()((?:\.\.\/)?assets\/[A-Za-z0-9_.\/-]+)/g)].map(m=>m[1]));
   for(const file of paths){
     const data=await readFile(resolve(outputRoot,page,'..',file),'base64');
-    const type=file.endsWith('woff2')?'font/woff2':file.endsWith('svg')?'image/svg+xml':file.endsWith('jpg')?'image/jpeg':'image/png';
+    const type=file.endsWith('mp3')?'audio/mpeg':file.endsWith('woff2')?'font/woff2':file.endsWith('svg')?'image/svg+xml':file.endsWith('jpg')?'image/jpeg':'image/png';
     // Absolute Open Graph URLs must still point to the public image.
     for(const prefix of ['href="','src="','url(']){
       text=text.replaceAll(prefix+file,prefix+'data:'+type+';base64,'+data);
