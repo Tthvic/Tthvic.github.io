@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{TITLE}}</title>
   <meta name="description" content="{{DESCRIPTION}}">
+  <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="{{PAGE_URL}}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{PAGE_URL}}">
@@ -13,49 +13,94 @@
   <meta property="og:description" content="{{DESCRIPTION}}">
   <meta property="og:image" content="{{AVATAR_URL}}">
   <meta property="og:image:alt" content="Illustrated portrait of {{NAME}}">
-  <link rel="icon" type="image/svg+xml" href="{{FAVICON}}">
-  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/newsreader.woff2" crossorigin>
-  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/source-sans-3.woff2" crossorigin>
+  <link rel="icon" type="image/jpeg" href="assets/{{AVATAR}}">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/outfit.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/dm-sans.woff2" crossorigin>
+  <script>
+    try {
+      if (localStorage.getItem('jiasen-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+  </script>
   <style>{{STYLES}}</style>
 </head>
-<body class="top" id="top">
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="spread">
-    <header class="identity">
-      <div class="portrait">
-        <img src="assets/{{AVATAR}}" alt="Illustrated portrait of {{NAME}}" width="192" height="192" fetchpriority="high">
-        <svg class="sparks" viewBox="0 0 47 42" aria-hidden="true">
-          <path fill="#e77730" d="M4 23C4 15 6 8 7 5 8 1 13 2 12 6L6 23Q4 26 4 23Z"/>
-          <path fill="#126b57" d="M16 26C20 19 26 12 30 8 34 5 38 9 34 12L18 27Q14 30 16 26Z"/>
-          <path fill="#4177ba" d="M24 35L40 29C44 28 45 33 41 34L25 37Q21 37 24 35Z"/>
-        </svg>
-      </div>
-      <div class="name">
-        <h1><a href="#top" aria-label="{{NAME}} home">{{NAME}}<span aria-hidden="true">.</span></a></h1>
-        <p class="position">{{ROLE}}</p>
-        <p class="affiliation">{{AFFILIATION_LOGO}}<span>{{AFFILIATION}}</span></p>
-      </div>
-      {{BIO}}
-      <nav class="contact" aria-label="Contact and profiles">{{CONTACT}}</nav>
-    </header>
-    <main id="main">
-      <section aria-labelledby="publications">
-        <div class="title-line">
-          <h2 id="publications">Publications</h2>
-          {{NOTES}}
-        </div>
-        <div class="papers">{{PAPERS}}</div>
-      </section>
-      <footer>
-        <span>Last updated <time datetime="{{UPDATED_ISO}}">{{UPDATED_LABEL}}</time></span>
-        <a class="back-top" href="#top" hidden>Back to top <span aria-hidden="true">↑</span></a>
-      </footer>
-    </main>
+<body id="about">
+  <a class="skip" href="#publications">Skip to publications</a>
+  <div class="mast">
+    <div class="mast-inner wrap">
+      <a class="mark round" href="#about" aria-label="Jiasen Li, back to top">
+        <canvas class="iris" width="144" height="144" aria-hidden="true"></canvas>
+      </a>
+      <nav aria-label="Page sections" class="tabs floating">
+        <span class="slider" aria-hidden="true"></span>
+        <a href="#about" aria-current="location">About</a>
+        <a href="#news">News</a>
+        <a href="#publications">Publications</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <button class="theme round floating" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" hidden>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.15A9 9 0 0 1 10.85 3.1a9 9 0 1 0 10.05 10.05Z"/><path d="M17.4 3.4v4.2M15.3 5.5h4.2"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6l1.4 1.4M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
+    </div>
   </div>
-  <dialog id="viewer" aria-labelledby="figure-label">
-    <div class="caption"><span id="figure-label"></span><button type="button" aria-label="Close figure" autofocus><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div>
-    <div class="figure-area"><img alt=""></div>
+  <main class="wrap">
+    <header class="intro">
+      <div class="portrait">
+        <a class="portrait-view" href="assets/{{AVATAR}}" aria-label="Enlarge portrait of {{NAME}}">
+          <img src="assets/{{AVATAR}}" alt="Illustrated portrait of {{NAME}}" width="224" height="224" fetchpriority="high">
+        </a>
+        <nav class="profiles floating" aria-label="Contact and profiles">{{CONTACT}}</nav>
+      </div>
+      <h1>{{NAME}} <span lang="zh-Hans">{{NAME_ZH}}</span></h1>
+      <div class="intro-copy">
+        <p>I’m a {{ROLE}} at <a class="ucas" href="https://www.ucas.ac.cn/" target="_blank" rel="noopener noreferrer">{{AFFILIATION_LOGO}}{{AFFILIATION}}</a>, based at the <a href="https://www.iie.ac.cn/" target="_blank" rel="noopener noreferrer">{{INSTITUTE}}</a>.</p>
+        {{BIO}}
+        <div class="totals">{{METRICS}}</div>
+      </div>
+    </header>
+    <section class="updates wrap" id="news" aria-labelledby="news-title">
+      <h2 id="news-title">News</h2>
+      {{NEWS}}
+    </section>
+    <section class="works" id="publications" aria-labelledby="publications-title">
+      <div class="section-head">
+        <h2 id="publications-title">Publications</h2>
+        <a class="scholar-link" href="{{SCHOLAR}}" target="_blank" rel="noopener noreferrer">{{SCHOLAR_ICON}}Google Scholar<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      </div>
+      <div class="pub-tools">
+        <div class="topic-strip" hidden><div class="topics" role="group" aria-label="Filter by research topic"></div></div>
+        {{NOTES}}
+      </div>
+      <div class="papers">{{PAPERS}}</div>
+    </section>
+    {{EXTRAS}}
+  </main>
+  <footer id="contact" aria-label="Contact">
+    <img class="lake" alt="" width="2172" height="724" src="assets/lake.png" data-dusk-src="assets/afterglow.jpg" data-night-src="assets/nocturne.jpg" loading="lazy">
+    <div class="outro">
+      <h2>{{NAME}} <span lang="zh-Hans">{{NAME_ZH}}</span></h2>
+      <div class="foot-links">
+        <a class="floating" href="mailto:{{EMAIL}}"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email</a>
+        <button class="copy floating" type="button" data-address="{{EMAIL}}" hidden><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4c0-1-.7-2-2-2H5C4 2 3 3 3 4v10c0 1.2.8 2 2 2"/></svg><span aria-live="polite">Copy email</span></button>
+      </div>
+      <div class="signoff">Last updated <time datetime="{{UPDATED_ISO}}">{{UPDATED_LABEL}}</time></div>
+    </div>
+  </footer>
+  <div class="sky" role="group" aria-label="Little companions">
+    <span class="sun-bead" hidden aria-hidden="true"></span>
+    <span class="sea-drop" hidden aria-hidden="true"></span>
+    <button class="resident" data-friend="orange" type="button" hidden aria-label="Greet the little orange"><canvas width="360" height="360" aria-hidden="true"></canvas></button>
+    <button class="resident" data-friend="cloud" type="button" hidden aria-label="Greet the sunset cloud"><canvas width="360" height="360" aria-hidden="true"></canvas></button>
+    <button class="resident" data-friend="tide" type="button" hidden aria-label="Greet Tide, the little wave"><canvas width="360" height="360" aria-hidden="true"></canvas></button>
+    <button class="resident" data-friend="moon" type="button" hidden aria-label="Greet Moon, the sleepy crescent"><canvas width="360" height="360" aria-hidden="true"></canvas></button>
+  </div>
+  <a href="#about" class="round floating back-top" aria-label="Back to top" title="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 13 6-6 6 6M12 7v11"/></svg></a>
+  <dialog id="archive" aria-labelledby="archive-title">
+    <header><h2 id="archive-title">All news</h2><button class="round floating" type="button" aria-label="Close news" autofocus><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="m6.5 6.5 11 11m-11 0 11-11"/></svg></button></header>
+    <div class="history"></div>
   </dialog>
+  {{VIEWER}}
   <script>{{BEHAVIOR}}</script>
+  <script>{{SCENERY}}</script>
 </body>
 </html>

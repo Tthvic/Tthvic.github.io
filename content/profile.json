@@ -5,15 +5,17 @@
   "authorNames": [
     "Jiasen Li"
   ],
-  "role": "Ph.D. Student",
-  "affiliation": "University of Chinese Academy of Sciences (UCAS)",
+  "role": "Ph.D. student",
+  "affiliation": "UCAS",
   "affiliationLogo": "ucas-emblem.svg",
   "bio": [
-    "I’m based at the Institute of Information Engineering, Chinese Academy of Sciences. My recent work has focused on AI safety and security."
+    "My recent work in AI security explores how to trace a model’s origins."
   ],
   "email": "lijiasen24@mails.ucas.ac.cn",
   "scholar": "https://scholar.google.com/citations?user=n8RJ648AAAAJ&hl=en",
   "github": "https://github.com/Tthvic",
-  "description": "Jiasen Li, Ph.D. student at the University of Chinese Academy of Sciences. Research, publications and open-source code.",
-  "updatedAt": "2026-12-13"
+  "description": "Jiasen Li, Ph.D. student at UCAS. Research, publications and open-source code.",
+  "updatedAt": "2026-12-14",
+  "nameZh": "李佳森",
+  "institute": "Institute of Information Engineering, Chinese Academy of Sciences"
 }

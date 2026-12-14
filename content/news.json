@@ -1,0 +1,44 @@
+[
+  {
+    "date": "2026-09",
+    "text": "One paper accepted by **ACM TOMM**.",
+    "papers": [
+      "hologram-streaming"
+    ],
+    "sources": [
+      "https://api.crossref.org/works/10.1145/3849872"
+    ]
+  },
+  {
+    "date": "2026-01",
+    "text": "Two papers accepted at **WWW 2026** (🇦🇪 Dubai) and **ICASSP 2026** (🇪🇸 Barcelona).",
+    "papers": [
+      "drgw",
+      "gs-mark"
+    ],
+    "sources": [
+      "https://www2026.thewebconf.org/accepted/research-tracks.html",
+      "https://www2026.thewebconf.org/calls/research-tracks.html",
+      "https://cmsworkshops.com/ICASSP2026/papers/paper_kit.php",
+      "https://ieeexplore.ieee.org/abstract/document/11463492",
+      "https://www2026.thewebconf.org/about.html",
+      "https://2026.ieeeicassp.org/event/about-conference/"
+    ]
+  },
+  {
+    "date": "2025-12",
+    "text": "One paper accepted at **USENIX Security 2026**.",
+    "papers": [
+      "model-lineage"
+    ],
+    "sources": [
+      "https://www.usenix.org/conference/usenixsecurity26/session/usenix-security-cycle-1-accepted-papers",
+      "https://www.usenix.org/conference/usenixsecurity26/call-for-papers",
+      "https://www.usenix.org/conference/usenixsecurity26"
+    ]
+  },
+  {
+    "date": "2026",
+    "text": "Started my Ph.D. at **UCAS**."
+  }
+]

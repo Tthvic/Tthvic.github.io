@@ -1,5 +1,6 @@
 .sites-runtime/
 dist/
+offline/
 node_modules/
 .DS_Store
 Thumbs.db

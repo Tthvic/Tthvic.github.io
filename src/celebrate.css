@@ -1,0 +1,24 @@
+/* One small celebration control beside each news heading. */
+.news-tools{display:flex;align-items:center;width:fit-content;gap:5px}
+.news-popper{position:relative;display:grid;place-items:center;width:33px;height:30px;border-radius:50%}
+.news-popper::before{content:"";position:absolute;inset:-5px -3px}
+.news-popper svg{width:24px;height:24px;overflow:visible;transform-origin:24% 82%;transition:transform .32s var(--spring)}
+.news-date{position:relative;display:inline-block;letter-spacing:inherit;border-radius:4px;text-align:left;font-variant-numeric:tabular-nums}
+.news-date::before{content:"";position:absolute;inset:-7px -2px}
+.news-date:focus-visible,.news-date:active{color:var(--accent)}
+.news-sparks{position:absolute;z-index:3;pointer-events:none;user-select:none}
+@media(hover:hover){
+  .news-date:hover{color:var(--accent);text-decoration:underline dotted;text-underline-offset:4px}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .news-popper:hover svg{transform:scale(1.1) rotate(-8deg)}
+}
+@media(max-width:595px){
+  .news-tools{gap:3px}
+  .news-popper svg{width:21px;height:21px}
+}
+@media(prefers-reduced-motion:reduce){
+  .news-popper svg{transition:none}
+  .news-popper:active,.news-date:active{background:var(--wash)}
+}
+@media print{.news-popper,.news-sparks{display:none!important}}

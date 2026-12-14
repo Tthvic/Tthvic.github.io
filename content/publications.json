@@ -1,6 +1,7 @@
 [
   {
     "id": "hologram-streaming",
+    "topic": "Multimedia",
     "title": "Hologram Streaming Based on Complex-Domain Rescaling and Optimal Real/Imaginary Bitrate Allocation",
     "year": 2026,
     "venue": "ACM TOMM 2026",
@@ -22,6 +23,7 @@
   },
   {
     "id": "drgw",
+    "topic": "AI Security",
     "title": "DRGW: Learning Disentangled Representations for Robust Graph Watermarking",
     "year": 2026,
     "venue": "WWW 2026",
@@ -42,6 +44,7 @@
   },
   {
     "id": "model-lineage",
+    "topic": "AI Security",
     "title": "Attesting Model Lineage by Consisted Knowledge Evolution with Fine-Tuning Trajectory",
     "year": 2026,
     "venue": "USENIX Security 2026",
@@ -63,6 +66,7 @@
   },
   {
     "id": "gs-mark",
+    "topic": "AI Security",
     "title": "GS-Mark: Deep Robust Watermarking for Graph Signals",
     "year": 2026,
     "venue": "ICASSP 2026",

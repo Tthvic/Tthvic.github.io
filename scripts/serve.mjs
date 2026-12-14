@@ -2,7 +2,14 @@ import { createServer } from 'node:http';
 import { watch } from 'node:fs';
 import { readFile, stat, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
-import { build, projectRoot, outputRoot } from './build.mjs';
+import { projectRoot, outputRoot } from './build.mjs';
+
+// Re-import the builder only when the template logic on disk actually changes.
+async function build(){
+  const {mtimeMs}=await stat(resolve(projectRoot,'scripts/build.mjs'));
+  const builder=await import('./build.mjs?version='+mtimeMs);
+  return builder.build();
+}
 
 await build();
 const clients = new Set();
@@ -42,7 +49,7 @@ async function rebuild() {
   } catch (error) { console.error(`Preview update failed: ${error.message}`); }
   finally { building = false; if (pending) { pending = false; await rebuild(); } }
 }
-const watchers = ['content', 'src', 'assets'].map(directory => watch(resolve(projectRoot, directory), { recursive: true }, () => {
+const watchers = ['content', 'src', 'assets', 'scripts'].map(directory => watch(resolve(projectRoot, directory), { recursive: true }, () => {
   clearTimeout(timer); timer = setTimeout(rebuild, 180);
 }));
 server.on('error', error => { console.error(error.message); process.exitCode = 1; for (const watcher of watchers) watcher.close(); });
@@ -59,3 +66,15 @@ function shutdown() {
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+
+// Refresh Scholar independently of reader requests, at most once per day.
+// Visiting the site never sends any reader data to Scholar.
+async function refreshIfDue(){
+  try{
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+    const {checked}=JSON.parse(await readFile(resolve(projectRoot,'content/scholar.json'),'utf8'));
+    if(checked!==today)await import('./refresh-stats.mjs?day='+today);
+  }catch(error){console.warn('Continuing with cached statistics.',error.message)}
+}
+refreshIfDue();
+setInterval(refreshIfDue,60*60*1000).unref();

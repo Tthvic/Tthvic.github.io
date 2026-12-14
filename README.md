@@ -1,78 +1,33 @@
-# Jiasen Li 的个人学术主页
+# [Jiasen Li · 李佳森](https://tthvic.github.io/)
 
-英文个人主页。顶部显示头像、身份、学校、简介和联系方式，下面直接列出全部论文。点击论文配图可以查看大图。
+使用 Node.js 20 或更新版本。在当前目录运行 `node scripts/serve.mjs` ，访问 [本地预览](http://127.0.0.1:4173/)。服务仅监听本机。先运行 `node scripts/offline.mjs`，再双击 `offline/index.html`，照片、论文插图和字体已嵌入文件，外部论文与代码链接需要网络。
 
-网站通过 GitHub Actions 发布到 [tthvic.github.io](https://tthvic.github.io/)。[源代码仓库](https://github.com/Tthvic/Tthvic.github.io)保留资料、原图和模板，也可以先用本地预览检查修改效果。
+## 内容更新
 
-## 本地浏览
+- 身份、学校、简介、联系方式和最近编辑日期放在 `content/profile.json`。中英文姓名各自维护，浏览器标签使用英文姓名。
+- 论文记录放在 `content/publications.json`，配图放在 `assets/papers/`。复制已有条目，设置唯一的 id。共同贡献用 equal，通讯作者用 corresponding。将图片像素尺寸录入 `content/asset-sources.json` 可以预留位置，减少加载时的跳动。
+- 动态放在 `content/news.json`。主页按日期倒序展示最多五条动态，有第六条时再显示 All news。年份已知、月份未确定的经历只写年份。可用 `**会议名**` 标出链接，按出现顺序在 papers 中填论文 id，不填 papers 时只加粗。清空为 `[]` 会同时隐藏栏目和导航入口。会议动态以官方录用通知月份为准。期刊使用出版记录中的 Accepted 日期。
+- 扩展经历、项目等栏目可参考 [EXTRAS.md](EXTRAS.md)。
+- 修改资料后更新条目的 updatedAt（YYYY-MM-DD），资料、论文和动态的最新编辑日期会显示在页尾。
+- 本地服务自动刷新页面。更新离线版需执行 `node scripts/offline.mjs`，该命令会严格检查配图。
 
-在项目目录中运行以下命令。
+## 交互
 
-```sh
-npm run dev
-```
+- 桌面可拖动顶栏跳转章节。鼠标停在论文缩略图上时，一只小伙伴会带来放大镜以查看局部，点击进入全屏。全屏支持方向键、Esc、双指缩放、拖动与下滑收起。
+- 橙子与晚霞云住在头像上沿。单击橙子或横向拖动它，可以在头像和名字之间跳转。悬停英文名或引用统计时橙子会戴眼镜，点云朵可让它们传接太阳。论文分类旁的浪尖回应筛选，页尾的弯月把光点抛进湖里。键盘可通过 Tab 选中角色并用回车触发。
+- 角色会对指针位置和速度、同伴的动作和阅读停顿作出反应。长时间静置时减少大动作。坐标跟随页面内容，弹窗、滚动、切到后台和系统减少动态效果都会暂停动画。左上角的粒子标记可回到页首。
+- 页尾每次打开都从另外两幅湖景中随机选一幅。触摸水面或移动指针会产生涟漪。
+- 导航与切换主题在 `src/view.js`，光学效果和新闻弹层在 `src/optics.js`，新闻标题和日期的礼花互动在 `src/celebrate.js` 与 `src/celebrate.css`，交互样式在 `src/controls.css`。角色在 `src/scenery.js`，页尾水波在 `src/lake-effect.js`，左上角粒子标记在 `src/identity.js`。非 Chromium 浏览器使用原生模糊效果。减少动态效果时关闭持续运动和放大镜。
 
-然后打开 http://127.0.0.1:4173/ 。修改内容、样式或图片后，预览会自动更新。运行环境为 Node.js 20 或更高版本，无需安装第三方依赖。
+## 论文与统计
 
-Windows 也可以右键 `preview.ps1`，选择“使用 PowerShell 运行”。关闭预览进程会停止本地服务，下次重新运行即可。
-
-## 后期如何维护
-
-| 要更新的内容 | 修改位置 |
-| --- | --- |
-| 姓名、单位、简介、邮箱、Scholar、GitHub | `content/profile.json` |
-| 首页头像、分享预览图 | 替换方形图片 `assets/jiasen-li.jpg`。更改文件名时同步修改 `profile.json` 的 `avatar` |
-| 学校标识 | `profile.json` 的 `affiliationLogo` 使用相对 `assets/` 的路径，移除此字段即可隐藏 |
-| 英文简历 | 在 `profile.json` 中添加 `cv` 字段，填入公开简历的网址后显示 CV 链接 |
-| 新增或更新论文、作者、年份、会议和链接 | `content/publications.json` |
-| 论文配图 | `assets/papers/` |
-| 字体、颜色、间距和手机排版 | `src/styles.css` |
-
-新增论文时，复制一条论文记录，设置唯一的 `id`，填写标题、作者、会议、年份、链接和配图路径。所有记录都会出现在首页，按年份倒序排列，同年按 `order` 从小到大排列。
-
-标签页标题使用 `name`。Email 按钮使用 `email` 生成发信链接。邮箱地址可以从链接和公开仓库中读取。
-
-论文作者按资料中的顺序展示。姓名与 `profile.json` 中的 `authorNames` 匹配时自动加粗。共同贡献作者设置 `equal: true`，通讯作者设置 `corresponding: true`。请根据论文原文填写这些字段。
-
-所有论文入口统一显示为 **Paper**。有代码时填写 `code`，页面会增加 **Code** 链接。
-
-配图按原始比例完整显示，边框贴合图片，鼠标悬停时会轻微放大。建议选择论文的整体框架或主要效果图，并提供简短的英文 `imageAlt`。可在 `content/asset-sources.json` 的对应论文 ID 下记录相同的 `image` 路径和 `dimensions`（像素宽、高），让浏览器提前留出空间。
-
-更换域名时，请同步更新 `profile.json` 中以斜杠结尾的 `siteUrl`，用于生成规范网址和分享预览图链接。
-
-每次修改某条资料时，同步填写该条的 `updatedAt`，格式为 `YYYY-MM-DD`。页脚使用全部资料中最新的日期，不会随访问日期变化。
+- 论文的 topic 字段决定研究方向。多个方向用竖线分隔，如 `AI Security|Multimedia`。一个条目在 All 中只算一次。图片浏览会跟随选中的方向。
+- 运行 `node scripts/refresh-stats.mjs` 更新本地 Scholar 与 GitHub 快照。服务运行期间每日检查 Scholar。Scholar 按英文题目匹配，标题有出入时可在对应论文中填 scholarId，值为 citation_for_view 参数中个人编号后面的那段。暂未收录的新论文可设 `"scholarPending": true`，被收录后自动参与统计。
+- 总引用数取自整个 Scholar 个人主页。GitHub 总星数按账号的公开非 fork 仓库相加，联网浏览器每十分钟查询一次。两个来源独立更新，抓取失败时继续沿用已有快照。离线版显示生成时的数据。
+- `node scripts/offline.mjs` 会构建网页和离线版。用 `node scripts/check-site.mjs` 、`node scripts/check-field.mjs` 和 `node scripts/check-life.mjs` 检查内容、分类、资源和动画。
 
 ## GitHub Pages
 
-```sh
-npm run build
-```
+向 `main` 推送后，[发布工作流](https://github.com/Tthvic/Tthvic.github.io/actions/workflows/deploy-pages.yml)会运行 `node scripts/build.mjs --require-images`，并将生成的 `dist/` 部署到 [tthvic.github.io](https://tthvic.github.io/)。原有 `publications/` 链接和论文锚点继续有效。旧版样式及其字体保留供缓存中的页面加载。
 
-生成的 `dist/` 可以直接作为 GitHub Pages 发布内容。旧网址 `publications/` 会跳到首页论文列表，带论文 ID 的旧链接也能定位到对应论文。
-
-已经准备好 `.github/workflows/deploy-pages.yml`，提交到 `main` 后会自动构建并发布 `dist/`，无需手动复制生成文件，也不需要额外填写 Token。
-
-### 发布配置
-
-- 仓库 **Tthvic/Tthvic.github.io** 的源文件保存在 `main` 分支。
-- **Settings → Pages → Build and deployment → Source** 使用 **GitHub Actions**。
-- 在 **Actions → Deploy GitHub Pages** 中查看每次发布进度，也可选择 **Run workflow** 手动重新发布。
-- 查看[主页](https://tthvic.github.io/)或直接跳转到[论文列表](https://tthvic.github.io/#publications)。
-
-后续只需更新资料或配图，再提交到 `main`。工作流会校验论文配图、重新生成页面并发布。页尾日期仍由资料中的 `updatedAt` 控制。`dist/` 是自动生成的文件夹，已从 Git 提交中排除。
-
-发布流程使用 [GitHub Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
-
-直接修改 `content/`、`src/` 和 `assets/`，构建时会重新生成 `dist/` 中的 HTML。首页内嵌 `src/styles.css` 和 `src/view.js`。`assets/styles.css` 仅供缓存中的旧版页面使用。
-
-## 项目结构
-
-```text
-content/          个人资料和论文记录
-assets/papers/    论文原图
-assets/fonts/     本地字体及对应的 OFL 授权文件
-src/              共用样式和页面模板
-scripts/          本地预览与静态页面生成
-dist/             可直接部署的静态网站
-.sites-runtime/   本地预览运行信息，不提交到 Git
-```
+线上页面使用提交时的 Scholar 快照。更新引用数据时，运行 `npm run refresh`，检查并提交 `content/scholar.json` 和 `content/stars.json`。部署过程无需访问 Scholar。GitHub 星数也会在访客浏览器中自动刷新。

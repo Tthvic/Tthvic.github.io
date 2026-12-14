@@ -7,6 +7,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "refresh": "node scripts/refresh-stats.mjs",
     "dev": "node scripts/serve.mjs",
     "preview": "node scripts/serve.mjs"
   }

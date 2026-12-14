@@ -1,0 +1,22 @@
+{
+  "checked": "2026-12-14",
+  "total": 18,
+  "papers": {
+    "hologram-streaming": {
+      "count": 0,
+      "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=n8RJ648AAAAJ&citation_for_view=n8RJ648AAAAJ%3AUeHWp8X0CEIC"
+    },
+    "drgw": {
+      "count": 5,
+      "url": "https://scholar.google.com/scholar?oi=bibs&hl=en&cites=13229886262245355448"
+    },
+    "model-lineage": {
+      "count": 6,
+      "url": "https://scholar.google.com/scholar?oi=bibs&hl=en&cites=5594288047163493610"
+    },
+    "gs-mark": {
+      "count": 1,
+      "url": "https://scholar.google.com/scholar?oi=bibs&hl=en&cites=1379158740835871303"
+    }
+  }
+}
