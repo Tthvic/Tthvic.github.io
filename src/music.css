@@ -5,11 +5,11 @@
 .concert{
   --safe:max(env(safe-area-inset-bottom),18px);
   --wing:calc((100vw - var(--width) - 16px) / 2);
-  --seat:clamp(55px,calc(var(--wing) / 2 - 23px),85px);
   position:fixed;left:max(18px,env(safe-area-inset-left),calc(var(--wing) / 2 - 161px));
   bottom:var(--safe);z-index:4;color:var(--ink);letter-spacing:-.017em;
   max-width:calc(100% - 32px);pointer-events:none;
 }
+.concert[data-state=ask]{position:absolute;bottom:calc(var(--invitation-gap,0px) + var(--safe))}
 .concert button{display:grid;place-items:center;flex:none;color:inherit;border-radius:50%;transition:transform .32s var(--spring),background .18s}
 .concert button:active{transform:scale(.89)}
 .concert .music-glass{
@@ -36,6 +36,7 @@
 .song-cover i{background:white;border-radius:4px;width:2px;height:3px;box-shadow:0 1px 3px #37284666}
 .concert .track{width:165px;display:grid;padding-top:6px}
 .track-name{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.piano-credit{font-size:.72rem;color:var(--muted);line-height:1.2;margin-top:1px}
 .track-name time{font-size:.76rem;color:var(--muted);font-weight:520;font-variant-numeric:tabular-nums;line-height:1}
 .track input{margin:0;padding:0;width:100%;-webkit-appearance:none;appearance:none;cursor:pointer;height:22px;background:transparent;touch-action:pan-y}
 .track input::-webkit-slider-runnable-track{height:4px;border-radius:8px;background:linear-gradient(to right,var(--ink) var(--at,0%),rgb(var(--depth)/.15) var(--at,0%))}
@@ -54,26 +55,25 @@
 .concert[data-state=mini]{left:max(18px,env(safe-area-inset-left),calc(var(--wing) / 2 - 63px))}
 .concert[data-state=mini] .transport{background:none}
 .concert[data-state=mini] .music-close{width:30px}
-.duet{position:fixed;display:flex;align-items:flex-end;justify-content:center;gap:5px;pointer-events:none}
-.duet.west{left:0;width:var(--wing);bottom:clamp(140px,31vh,370px)}
-.duet.east{right:0;width:var(--wing);bottom:clamp(150px,47vh,500px)}
-.concert .musician{position:relative;width:var(--seat);height:var(--seat);pointer-events:auto;cursor:pointer}
+/* The stage belongs to its section, independently of the floating controls. */
+.ensemble{
+  --wing:calc((100vw - var(--width) - 16px) / 2);
+  --seat:clamp(54px,calc(var(--wing) / 2 - 24px),84px);
+  pointer-events:none;z-index:2;display:flex;align-items:center;justify-content:space-between;
+  position:absolute;left:calc(-1 * var(--wing));right:calc(-1 * var(--wing));top:50%;
+  transform:translateY(-50%);overflow-x:clip;
+}
+.intro:has(>.ensemble),.works:has(>.ensemble){position:relative}
+.works>.ensemble{top:82px}
+.duet{display:flex;align-items:flex-end;justify-content:center;gap:5px;width:var(--wing)}
+.ensemble .musician{position:relative;display:grid;place-items:center;border-radius:50%;width:var(--seat);height:var(--seat);pointer-events:auto;cursor:pointer}
 .musician canvas{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:160%;height:160%;pointer-events:none}
 .musician:focus-visible{outline-offset:-5px}
-.musician canvas{transition:translate 1.45s var(--ease)}
-@media(min-width:1200px) and (min-height:511px) and (prefers-reduced-motion:no-preference){
-  .duet{transition:bottom 2s var(--ease)}
-  .ensemble[data-phrase="intro"] .west button+button canvas,.ensemble[data-phrase="intro"] .east button:first-child canvas{translate:0 11px}
-  .ensemble[data-phrase="duo"] .west button:first-child canvas,.ensemble[data-phrase="duo"] .east button+button canvas{translate:0 -20px}
-  .ensemble[data-phrase="chorus"] .west{bottom:42vh}
-  .ensemble[data-phrase="chorus"] .east{bottom:41vh}
-  .ensemble[data-phrase="chorus"] .west button+button canvas,.ensemble[data-phrase="chorus"] .east button:first-child canvas{translate:0 -16px}
-  .ensemble[data-phrase="bridge"] .west{bottom:46vh}
-  .ensemble[data-phrase="bridge"] .east{bottom:34vh}
-}
+footer>.ensemble{top:27%;left:0;right:0;justify-content:center}
+footer>.ensemble .duet{width:auto}
 .sky .resident{transition:opacity .24s var(--ease),scale .35s var(--spring)}
 .sky[inert] .resident,.sky [data-friend=orange][inert]{opacity:0!important;scale:.5;pointer-events:none!important}
-body:has(dialog[open]) .concert{visibility:hidden}
+body:has(dialog[open]) :is(.concert,.ensemble){visibility:hidden}
 @media(min-width:1200px) and (min-height:511px){
   .concert[data-state=ask],.concert[data-state=full]{--card:clamp(132px,calc(var(--wing) - 32px),188px);width:var(--card);left:calc((var(--wing) - var(--card)) / 2)}
   .concert:is([data-state=ask],[data-state=full]) .music-glass{border-radius:24px;justify-content:center;padding:12px}
@@ -94,28 +94,21 @@ body:has(dialog[open]) .concert{visibility:hidden}
   .concert[data-state=full] .music-glass{padding:12px 12px 3px}
   .concert[data-state=mini] .now-playing{display:flex}
 }
-@media(min-width:1200px) and (min-height:511px) and (max-height:685px){
-  .duet.west{bottom:36vh}
-}
 @media(hover:hover){
   .concert .transport:hover,.concert .music-close:hover{background:#8998ac2b}
   .concert .accept:hover{background:#087bef;transform:scale(1.03)}
   .concert .song-cover:hover{transform:scale(1.06)}
 }
 @media(max-width:1199px),(max-height:510px){
-  .concert,.concert[data-state=mini]{left:50%;transform:translateX(-50%);--seat:60px}
-  .concert[data-state=full] .music-glass{padding-top:61px;border-radius:31px}
-  .ensemble{display:flex;justify-content:center;align-items:flex-end;position:absolute;top:1px;width:100%}
-  .duet,.duet.west,.duet.east{position:static;width:auto;gap:1px}
-  .concert[data-state=mini]{--seat:43px}
-  .concert[data-state=mini] .ensemble{top:1px;bottom:1px;left:50px;width:auto;align-items:center;margin:0}
-  .concert[data-state=mini] .now-playing{gap:calc(4 * var(--seat) + 11px)}
-  .concert[data-state=mini] .musician{height:46px}
-  .concert[data-state=mini] .musician:focus-visible{outline-offset:-3px}
-  body:has(.concert:not([hidden])) .outro{padding-bottom:calc(78px + env(safe-area-inset-bottom));height:auto;padding-top:24px}
-  body:has(.concert[data-state=full]:not([hidden])) .outro{padding-bottom:calc(143px + env(safe-area-inset-bottom))}
-  html:has(.concert:not([hidden])){scroll-padding-bottom:100px}
-  html:has(.concert[data-state=full]:not([hidden])){scroll-padding-bottom:156px}
+  .concert,.concert[data-state=mini]{left:50%;transform:translateX(-50%)}
+  .ensemble{--seat:clamp(46px,15vw,65px);width:100%;justify-content:center}
+  main .ensemble{
+    position:relative;top:auto;left:auto;right:auto;transform:none;grid-column:1/-1;
+    padding:9px 0 12px;gap:3px;
+  }
+  .ensemble .duet{width:auto;gap:3px}
+  body:has(.concert:not([hidden])) .outro{padding-bottom:calc(86px + env(safe-area-inset-bottom));height:auto;padding-top:24px}
+  html:has(.concert:not([hidden])){scroll-padding-bottom:108px}
 }
 @media(max-width:595px){
   .concert{--safe:max(12px,env(safe-area-inset-bottom));max-width:calc(100% - 16px)}
@@ -133,11 +126,10 @@ body:has(dialog[open]) .concert{visibility:hidden}
   .concert .accept{padding:0 10px}
   .concert .accept svg{display:none}
   .concert .music-close{width:30px}
-  .concert[data-state=mini]{--seat:39px}
   .music-glass .now-playing{gap:7px}
   .foot-links{gap:7px}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   .concert .music-glass{background:var(--bg);border:1px solid var(--rule)}
 }
-@media print{.concert,.song-link{display:none!important}}
+@media print{.concert,.ensemble,.song-link{display:none!important}}

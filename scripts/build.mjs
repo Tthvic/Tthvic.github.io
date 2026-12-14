@@ -51,7 +51,7 @@ export async function build({ requireImages = false } = {}) {
   const controlsCss=modules.splice(-2).join('\n');
   const [music, musicCss, concert, score] = await Promise.all(
     ['music.html','music.css','music.js','score.json'].map(file=>readFile(resolve(projectRoot,'src',file),'utf8')));
-  if (!await exists(localAsset('after-the-rain.mp3'))) throw new Error('Missing music track');
+  if (!await exists(localAsset('qing-tian.mp3'))) throw new Error('Missing music track');
   if (!profile.name || !profile.email || !Array.isArray(profile.bio)) throw new Error('Incomplete profile.');
   if (!await exists(localAsset(profile.avatar))) throw new Error('Missing profile avatar.');
   if (profile.affiliationLogo && !await exists(localAsset(profile.affiliationLogo))) throw new Error('Missing affiliation logo.');

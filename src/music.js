@@ -4,7 +4,7 @@ function concert(score){
   const audio=find('audio'), ask=find('.overture'), accept=find('.accept'), glass=find('.music-glass');
   const nowPlaying=find('.now-playing'), cover=find('.song-cover'), toggle=find('.transport');
   const track=find('.track'), progress=find('input'), time=find('time'), close=find('.music-close');
-  const stage=find('.ensemble'), levels=[...cover.querySelectorAll('i')];
+  const stage=document.querySelector('.ensemble'), levels=[...cover.querySelectorAll('i')];
   const footer=document.querySelector('.song-link'), status=document.querySelector('.music-announcement');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const narrow=matchMedia('(max-width:1199px), (max-height:510px)');
@@ -15,10 +15,9 @@ function concert(score){
   const label=(button,text)=>{button.setAttribute('aria-label',text);button.title=text};
   const pausePage=()=>document.hidden||document.querySelector('dialog[open]');
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-  const {sin,cos,PI,exp,max,min}=Math;
-  const beat=60/score.bpm;
+  const {sin,PI,exp,max,min}=Math;
   const clamp=t=>max(0,min(1,t));
-  const inviteKey='after-the-rain:invited';
+  const inviteKey='qing-tian:invited';
   const solo=find('.messenger').getContext('2d');
   let mode='off', playing=false, busy=false, generation=0, frame=0, lastDraw=0;
   let inviteTimer, expireTimer, foldTimer, remaining=22000, since=0, idle=0;
@@ -48,7 +47,7 @@ function concert(score){
       remember();
       origin=document.activeElement;
       show('ask');
-      status.textContent='A song while you read? Play After the Rain, or dismiss the invitation.';
+      status.textContent='A song while you read? Play Qing Tian by Lazypianist, or dismiss the invitation.';
       expireTimer=setTimeout(function retire(){
         if(mode!=='ask'||busy)return;
         if(panel.contains(document.activeElement)||panel.matches(':hover')||pausePage())expireTimer=setTimeout(retire,5000);
@@ -67,11 +66,15 @@ function concert(score){
     const old=mode;
     const morph=!reduce.matches&&old!=='off'&&next!=='off'&&old!==next;
     const oldRect=morph?glass.getBoundingClientRect():null;
-    const positions=morph&&!stage.hidden?group.map(({el})=>el.getBoundingClientRect()):[];
     mode=next;
     panel.dataset.state=next;
     panel.hidden=next==='off';
     const active=next==='full'||next==='mini';
+    if(next==='ask'){
+      // The orange stays at the invitation spot even if the reader scrolls.
+      const gap=max(0,document.body.getBoundingClientRect().bottom-innerHeight);
+      panel.style.setProperty('--invitation-gap',gap+'px');
+    }
     if(orange)orange.inert=next==='ask';
     ask.hidden=next!=='ask';
     nowPlaying.hidden=!active;
@@ -94,10 +97,6 @@ function concert(score){
       animate(glass,[{transform:offset(oldRect,box)+' scale('+oldRect.width/box.width+','+oldRect.height/box.height+')'},
         {transform:'none'}],options);
       if(next==='full')animate(track,[{opacity:0},{opacity:1}],{duration:210,delay:150,fill:'backwards'});
-      if(narrow.matches)positions.forEach((from,i)=>{
-        const el=group[i].el, to=el.getBoundingClientRect();
-        animate(el,[{transform:offset(from,to)+' scale('+from.width/to.width+')'},{transform:'none'}],options);
-      });
     }
     if(next==='ask'&&cast.paint){
       cast.paint(solo,'orange',{gx:narrow.matches ? .58 : 0,gy:narrow.matches ? -.15 : .43,joy:1,lean:.075});
@@ -111,12 +110,12 @@ function concert(score){
     const on=!audio.paused&&!audio.ended;
     panel.toggleAttribute('data-running',on);
     label(toggle,on?'Pause music':'Resume music');
-    label(footer,on?'Pause music':mode==='mini'||mode==='full'?'Resume music':'Play After the Rain');
+    label(footer,on?'Pause music':mode==='mini'||mode==='full'?'Resume music':'Play Qing Tian by Lazypianist');
     accept.setAttribute('aria-busy',String(busy));
   }
   function updateTime(){
     const seconds=audio.currentTime;
-    const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:128;
+    const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:score.duration;
     progress.max=duration;
     progress.value=seconds;
     progress.style.setProperty('--at',100*seconds/duration+'%');
@@ -125,7 +124,7 @@ function concert(score){
   }
   function finish({failed=false}={}){
     generation++;
-    const focus=panel.contains(document.activeElement);
+    const focus=panel.contains(document.activeElement)||stage.contains(document.activeElement);
     const wasPlaying=mode==='full'||mode==='mini';
     clearTimeout(expireTimer);clearTimeout(foldTimer);
     playing=busy=pin=false;
@@ -139,6 +138,9 @@ function concert(score){
       member.el.getAnimations?.().forEach(animation=>animation.cancel());
     }
     show('off');
+    seatObserver.disconnect();
+    anchor=null;
+    panel.after(stage);
     if(failed){
       show('ask');
       ask.querySelector('strong').textContent='Couldn’t play the song.';
@@ -181,10 +183,11 @@ function concert(score){
       const host=mode==='ask'?find('.messenger').getBoundingClientRect():null;
       show('full');
       cast.gather?.(true);
+      placeStage();
       assemble(host);
       if(keyStart)toggle.focus({preventScroll:true});
     }
-    status.textContent='Playing After the Rain.';
+    status.textContent='Playing Qing Tian by Lazypianist.';
     controls();updateTime();draw();
   }
   function freeze(){
@@ -205,7 +208,12 @@ function concert(score){
   audio.addEventListener('error',()=>{if(audio.error&&mode!=='off'&&!busy)finish({failed:true})});
   audio.addEventListener('timeupdate',updateTime);
   audio.addEventListener('loadedmetadata',updateTime);
-  audio.addEventListener('seeked',()=>{if(audio.paused)draw()});
+  audio.addEventListener('seeking',()=>{soloist=null;freeze()});
+  audio.addEventListener('seeked',()=>{
+    if(stage.hidden)return;
+    playing=!audio.paused&&audio.readyState>=3;
+    draw();
+  });
   progress.addEventListener('input',()=>{
     audio.currentTime=Number(progress.value);
     updateTime();
@@ -227,24 +235,71 @@ function concert(score){
     if(mode==='full'&&!pin&&!progress.matches(':focus')&&!panel.querySelector(':focus-visible'))show('mini');
   },{passive:true});
 
-  // Each voice has its own articulation. Look up events from the audio clock so
-  // scrubbing, background tabs and playback stalls never accumulate drift.
-  function envelope(voice,t,decay){
-    const events=score.tracks[voice], notes=score.notes[voice];
+  // Choose a document location only when the song starts. The player can
+  // collapse on scroll, but the performers stay with this section or paper.
+  let anchor=null, stageVisible=true;
+  const seatObserver=new MutationObserver(()=>{
+    if(anchor?.hidden){
+      anchor=document.querySelector('#publications');
+      mountStage();
+    }
+  });
+  function placeStage(){
+    const lake=footer.closest('footer');
+    if(lake.getBoundingClientRect().top<innerHeight*.68){
+      anchor=lake;
+    }else{
+      let best=Infinity;
+      for(const section of document.querySelectorAll('.intro,#news,#publications,.paper:not([hidden])')){
+        if(narrow.matches&&section.matches('.intro'))continue;
+        const box=section.getBoundingClientRect();
+        const center=box.top+(narrow.matches?0:section.id==='publications'?82:box.height*.5);
+        const distance=Math.abs(center-innerHeight*.45);
+        if(distance<best){best=distance;anchor=section}
+      }
+    }
+    mountStage();
+  }
+  function mountStage(){
+    seatObserver.disconnect();
+    if(!anchor)return;
+    if(narrow.matches&&anchor.matches('.intro'))anchor.after(stage);
+    else if(narrow.matches&&anchor.matches('#news,#publications'))anchor.before(stage);
+    else anchor.prepend(stage);
+    if(anchor.matches('.paper'))seatObserver.observe(anchor,{attributes:true,attributeFilter:['hidden']});
+    stageVisible=true;
+  }
+  narrow.addEventListener('change',mountStage);
+  if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
+    stageVisible=entry.isIntersecting;
+    if(stageVisible&&!playing)draw();
+  },{rootMargin:'90px'}).observe(stage);
+
+  // All four parts use the same media clock, including after seeks and stalls.
+  function after(events,t){
     let a=0,b=events.length;
     while(a<b){
       const mid=(a+b)>>1;
       if(events[mid][0]<=t)a=mid+1;else b=mid;
     }
-    let peak=0, note=notes[max(0,a-1)];
+    return a;
+  }
+  function envelope(voice,t,decay){
+    const events=score.tracks[voice], end=after(events,t);
+    let peak=0,note=60,swing=0,bounce=0;
     const chord=[];
-    for(let i=a-1;i>=0&&t-events[i][0]<decay*5;i--){
-      const [start,level]=events[i],dt=t-start;
-      const energy=level*(1-exp(-dt/.022))*exp(-dt/decay);
-      if(energy>peak){peak=energy;note=notes[i]}
-      if(voice==='keys'&&energy>.065)chord.push(notes[i]);
+    for(let i=end-1;i>=0&&t-events[i][0]<decay*5;i--){
+      const [start,level,pitch]=events[i],dt=t-start;
+      const energy=level*(1-exp(-dt/.012))*exp(-dt/decay);
+      if(energy>peak){peak=energy;note=pitch}
+      // A short compression, then a weight-dependent return to rest.
+      const u=dt/decay;
+      const spring=level*u*exp(1-u);
+      bounce=max(bounce,spring);
+      swing+=spring*(pitch%2?1:-1);
+      if(voice==='keys'&&energy>.12)chord.push(pitch);
     }
-    return {peak,note,chord};
+    return {peak,note,chord,swing:Math.tanh(swing),bounce};
   }
   function member(name,kind,voice,side,decay){
     const el=document.createElement('button');
@@ -252,7 +307,7 @@ function concert(score){
     label(el,'Greet '+name);
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=360;canvas.setAttribute('aria-hidden','true');
-    el.append(canvas);find('.'+side).append(el);
+    el.append(canvas);stage.querySelector('.'+side).append(el);
     const ctx=canvas.getContext('2d');
     if(!ctx)return;
     const part={el,ctx,kind,voice,decay,phase:group.length,hello:-Infinity};
@@ -261,8 +316,9 @@ function concert(score){
       const start=performance.now();
       part.hello=start;
       if(playing&&!reduce.matches){
-        const untilBeat=(1-((audio.currentTime+beat-.155)%beat)/beat)*beat;
-        soloist={phase:part.phase,start,answer:start+1000*(untilBeat<.17?untilBeat+beat:untilBeat)};
+        const t=audio.currentTime, notes=score.tracks.keys;
+        const next=notes[after(notes,t+.12)]?.[0];
+        if(next!=null)soloist={phase:part.phase,start:t,answer:next};
       }
       animate(el,[{transform:'none'},{transform:'translateY(3px) scale(1.07,.89)',offset:.14},
         {transform:'translateY(-10px) rotate(-6deg)',offset:.48},{transform:'none'}],
@@ -271,10 +327,10 @@ function concert(score){
     };
   }
   if(cast.paint){
-    member('the little orange on piano','orange','keys','west',.19);
-    member('the sunset cloud on bass','cloud','bass','west',.32);
-    member('Tide on drums','tide','drums','east',.12);
-    member('Moon on melody','moon','melody','east',.28);
+    member('the little orange on piano','orange','keys','west',.115);
+    member('the sunset cloud on bass','cloud','bass','west',.205);
+    member('Tide keeping time','tide','accents','east',.105);
+    member('Moon on melody','moon','melody','east',.16);
   }else find('.messenger').hidden=true;
   function assemble(host){
     for(const {el,kind,phase} of group){
@@ -344,18 +400,17 @@ function concert(score){
       for(const y of [-2,2])line([[-27,y],[-14,y+hit*3],[60,y]],'#ffdd9e',1.35);
       if(hit>.13)ellipse(46-clamp((attack.note-29)/22)*34,-1,3,3,'#fff0b0');
       line([[-36,0],[-34,-5],[-31,-7]],'#fff3cf',2.4);
-    }else if(voice==='drums'){
-      const rim=attack?.note==='rim'?hit:0, hat=attack?.note==='hat'?hit:0;
-      g.translate(57,100+(attack?.note==='kick'?hit*3:0));
-      box(-24,-7,48,18,5,'#284e76');box(-23,-7,46,15,4,'#5699db');
-      for(let x=-19;x<18;x+=12)line([[x,-4],[x+6,7],[x+12,-4]],'#d7edff',2.2);
-      ellipse(0,-7,25,6,ink);ellipse(0,-8,22.5,4.5,'#eaf9fb');
-      line([[31,4],[31,-15]],ink,2.7);
-      g.save();g.translate(32,-15);g.rotate(hat*.35);
-      ellipse(0,0,14,3,'#d89130');ellipse(0,-2,12,2,gold);g.restore();
-      const a=-18+rim*12,b=-20+hat*10;
-      line([[-33,-16],[-9,a]],ink,3.6);ellipse(-9,a,3.5,3.5,gold);
-      line([[26,-11],[7,b]],ink,3.6);ellipse(7,b,3.5,3.5,gold);
+    }else if(voice==='accents'){
+      // A splash blooms on the stronger attacks and fades with the sound.
+      g.translate(57,100);
+      const swell=attack?.bounce??0;
+      g.globalAlpha=clamp(swell*1.1);
+      g.beginPath();g.ellipse(0,0,24+27*swell,3+4*swell,0,0,2*PI);
+      g.strokeStyle='#39cacc';g.lineWidth=2.4;g.stroke();
+      for(const side of [-1,1]){
+        ellipse(side*(32+11*swell),-3-24*swell,3,4.5,'#2abed2');
+        ellipse(side*(38+15*swell),-12*swell,2,2.5,gold);
+      }
     }else{
       // Two flecks of moonlight become a beamed eighth note.
       const high=attack?clamp((attack.note-58)/26):0;
@@ -377,34 +432,26 @@ function concert(score){
     frame=0;
     if(stage.hidden||pausePage())return;
     const t=audio.currentTime, now=performance.now(), motion=!reduce.matches&&playing;
-    const theta=(t-.155)*2*PI/beat;
-    const outro=clamp((t-109)/3),end=1-clamp((t-122)/3);
-    const phrase=t<11||t>=110?'intro':t<37?'duo':t>=61&&t<74?'bridge':'chorus';
-    if(stage.dataset.phrase!==phrase)stage.dataset.phrase=phrase;
-    const start=clamp((t-10)/2.3);
-    if(soloist&&(!motion||now-soloist.answer>650))soloist=null;
+    if(soloist&&(!motion||t<soloist.start||t-soloist.answer>.65))soloist=null;
     for(const {ctx,kind,phase,hello,voice,decay} of group){
       const attack=motion?envelope(voice,t,decay):null;
-      const hit=clamp((attack?.peak??0)*(phase===0?2.45:1.68));
-      const bassOrDrums=phase===1||phase===2;
-      const ready=motion?(bassOrDrums?start*(1-outro):1)*end:0;
-      const nod=motion?cos(theta+phase*.23):0;
-      const swing=motion?sin(theta*.5+phase*PI*.87)*end:0;
+      const hit=clamp((attack?.peak??0)*1.68);
+      levels[phase].style.height=(2+hit*10)+'px';
+      if(!stageVisible)continue;
+      const ready=attack?.bounce??0, swing=attack?.swing??0;
       const wink=reduce.matches?0:clamp(1-(now-hello)/680);
       const towards=phase%2===0?1:-1;
-      const shut=motion?max(0,(cos(theta*.25+phase*2)-.92)*12.5):0;
-      const sleepy=phase===3||!playing;
       const pose={
-        gx:towards*(.28+swing*.36),gy:.13+hit*.53,joy:.86,
-        lean:swing*(.042+ready*.055)+(phase===1 ? -.08 : phase===2 ? .05 : 0)*hit,
-        flex:.021*nod*ready-hit*.125,lift:hit*(phase===2?8:4)+.75*ready*(1-nod),
-        accent:ready*.21*swing+hit*.68,shut:sleepy?max(shut,1-ready):shut,
+        gx:towards*(.28+swing*.36),gy:.13+hit*(phase===3?-.5:.48),joy:.86,
+        lean:swing*(.06+ready*.08)+(phase===1 ? -.09 : phase===2 ? .06 : 0)*hit,
+        flex:.05*ready-hit*.15,lift:ready*[6,4,10,7][phase]-hit*2,
+        accent:ready*.21+hit*.68,shut:!playing?1:phase===2?clamp((hit-.7)*3):0,
         wink:clamp(wink*2)
       };
       if(soloist&&phase!==soloist.phase){
         const side=Math.sign(soloist.phase-phase);
-        const turn=clamp((now-soloist.start)/180)*clamp(1-(now-soloist.answer)/600);
-        const echo=sin(PI*clamp((now-soloist.answer)/420));
+        const turn=clamp((t-soloist.start)/.18)*clamp(1-(t-soloist.answer)/.6);
+        const echo=sin(PI*clamp((t-soloist.answer)/.42));
         pose.gx+=(side*.97-pose.gx)*turn;
         pose.gy-=.42*turn;
         pose.lean+=side*.11*turn;
@@ -413,7 +460,6 @@ function concert(score){
       }
       cast.paint(ctx,kind,pose);
       accessories(ctx,voice,hit,swing,ready,attack);
-      levels[phase].style.height=(2+hit*10)+'px';
     }
     if(motion)frame=requestAnimationFrame(step);
   }

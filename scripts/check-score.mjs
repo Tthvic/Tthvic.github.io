@@ -1,9 +1,10 @@
 // Run after node scripts/offline.mjs. No decoder, browser or network required.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const read = (path, encoding) => readFileSync(new URL('../'+path,import.meta.url),encoding);
-const path = 'assets/after-the-rain.mp3';
+const path = 'assets/qing-tian.mp3';
 const audio = read(path);
 const score = JSON.parse(read('src/score.json','utf8'));
 
@@ -40,29 +41,35 @@ function measure(bytes) {
 }
 
 const {seconds,frames}=measure(audio);
-assert.ok(Number.isFinite(score.bpm) && score.bpm>0,'Invalid score BPM');
-for(const name of ['keys','bass','drums','melody']){
+assert.equal(score.sha256,createHash('sha256').update(audio).digest('hex'),'Regenerate cues for the current MP3');
+// Encoded frames include encoder delay and padding removed by the decoder.
+assert.ok(Number.isFinite(score.duration) && Math.abs(seconds-score.duration)<.15,'Audio and score durations differ');
+for(const name of ['keys','bass','accents','melody']){
   const events=score.tracks?.[name];
-  assert.ok(Array.isArray(events),'Missing track '+name);
-  const notes=score.notes?.[name];
-  assert.ok(notes?.length && notes.length===events.length,'Missing notes in '+name);
+  assert.ok(Array.isArray(events) && events.length,'Missing track '+name);
   let previous=0;
   for(const [i,event] of events.entries()){
     const label=name+'['+i+']';
-    assert.ok(Array.isArray(event) && event.length===2,'Expected [seconds, intensity] in '+label);
-    const [time,level]=event;
-    const note=notes[i];
-    assert.ok(name==='drums'?['hat','kick','rim'].includes(note):Number.isInteger(note)&&note>=0&&note<=127,
-      'Unknown note in '+label);
-    assert.ok(Number.isFinite(time) && time>=previous && time<=seconds,'Invalid onset in '+label);
-    assert.ok(Number.isFinite(level) && level>=0 && level<=1,'Invalid intensity in '+label);
+    assert.ok(Array.isArray(event) && event.length===3,'Expected [seconds, intensity, MIDI pitch] in '+label);
+    const [time,level,note]=event;
+    assert.ok(Number.isInteger(note) && note>=29 && note<=90,'Invalid pitch in '+label);
+    if(name==='bass')assert.ok(note<=54,'Out of bass range in '+label);
+    if(name==='melody')assert.ok(note>=57,'Out of melody range in '+label);
+    assert.ok(Number.isFinite(time) && time>=previous && time<=score.duration,'Invalid onset in '+label);
+    assert.ok(Number.isFinite(level) && level>0 && level<=1,'Invalid intensity in '+label);
     previous=time;
   }
 }
+// Independently measured key attacks in this performance, from opening to coda.
+const attacks=[.428,.888,1.348,1.801,2.26,14.683,32.579,98.501,128.685,196.798,274.167,276.693];
+for(const at of attacks){
+  assert.ok(score.tracks.keys.some(([time])=>Math.abs(time-at)<=.035),'Missing piano attack near '+at+'s');
+}
 const web=read('dist/index.html','utf8'), offline=read('offline/index.html','utf8');
 assert.ok(read('dist/'+path).equals(audio),'Built audio differs from the original');
-assert.ok(/["']assets\/after-the-rain\.mp3["']/.test(web),'Missing local audio URL');
+assert.ok(web.includes('data-src="'+path+'"'),'Missing local audio URL');
+assert.ok(web.includes(score.sha256) && offline.includes(score.sha256),'Built page contains stale cues');
 assert.ok(!offline.includes(path),'Offline page still references the external MP3');
 const embedded=offline.match(/["']data:audio\/mpeg;base64,([A-Za-z0-9+/=]+)["']/);
 assert.ok(embedded && Buffer.from(embedded[1],'base64').equals(audio),'Missing or mismatched offline audio');
-console.log('Score checks passed. '+frames+' MP3 frames, '+seconds.toFixed(2)+' encoded seconds, '+score.bpm+' BPM.');
+console.log('Score checks passed. '+frames+' MP3 frames, '+seconds.toFixed(2)+' encoded seconds, '+attacks.length+' reference attacks.');
